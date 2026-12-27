@@ -38,6 +38,7 @@ export const ja = {
     notFound: 'ページが見つかりません',
     notFoundReason: 'URL が変わったか、削除された可能性があります。',
     privacy: 'データの扱い',
+    about: 'hidori について',
   },
   steps: { dates: '候補日', answers: 'みんなの回答', decided: '決定', label: '進み具合' },
   create: {

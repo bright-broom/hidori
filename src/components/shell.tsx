@@ -188,7 +188,7 @@ export function Loading() {
   );
 }
 
-export function LanguageButton() {
+function LanguageButton() {
   const { messages: m, locale } = useI18n();
   const path = usePathname();
   const [open, setOpen] = useState(false);
@@ -235,6 +235,21 @@ export function useCopy() {
     }
   };
 }
+/** 画面の下に置く案内。はじめて来た参加者が、何のアプリかを確かめられるようにする */
+export function Footer({ about = true }: { about?: boolean }) {
+  const { messages: m, href } = useI18n();
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-x-g4">
+      {about && (
+        <Button asChild variant="quiet" size="sm" className="px-0">
+          <Link href={href('/about')}>{m.site.about}</Link>
+        </Button>
+      )}
+      <LanguageButton />
+    </div>
+  );
+}
+
 /** スマホでは共有の画面を開いて、LINE などへ直接送る。使えなければコピーする */
 const canShare = () => 'share' in navigator && window.matchMedia('(pointer: coarse)').matches;
 export function useSend() {

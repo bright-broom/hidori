@@ -7,7 +7,7 @@ export type Slot = {
 };
 /** 2: 行ける / 1: たぶん / 0: 行けない */
 export type Mark = 0 | 1 | 2;
-type Marks = Readonly<Record<string, Mark>>;
+export type Marks = Readonly<Record<string, Mark>>;
 export type Plan = {
   readonly title: string;
   readonly memo: string;

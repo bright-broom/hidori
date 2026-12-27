@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { Check, Link2, Pencil } from 'lucide-react';
-import { Column, LanguageButton, SendLabel, Split, useCopy, useSend } from '@/components/shell';
+import { Column, Footer, SendLabel, Split, useCopy, useSend } from '@/components/shell';
 import { BigDate, DateTile, useTimes } from '@/components/slots';
 import {
   Actions,
@@ -291,7 +291,7 @@ export function ResultView(
             </Button>
           </Actions>
         )}
-        <LanguageButton />
+        <Footer />
       </Column>
     );
   return (

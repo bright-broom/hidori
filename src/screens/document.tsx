@@ -7,6 +7,8 @@ import { palette, themeVariables } from '@/design/theme';
 import { loadI18n, loadMessages } from '@/i18n';
 import { I18nProvider } from '@/i18n/context';
 import { defaultLocale, isLocale, localizePath, locales, type Locale } from '@/i18n/locales';
+import { aboutText } from '@/i18n/about';
+import { AboutScreen } from './about';
 import { CreateScreen } from './create';
 import { EventScreen } from './event';
 import { ListScreen } from './list';
@@ -130,6 +132,12 @@ export const privacyPage = definePage(
   '/privacy',
   (i18n) => <PrivacyScreen {...i18n} />,
   ({ messages: { site } }) => ({ title: `${site.privacy} | hidori` }),
+  true,
+);
+export const aboutPage = definePage(
+  '/about',
+  (i18n) => <AboutScreen {...i18n} />,
+  ({ locale }) => aboutText[locale],
   true,
 );
 export const localeParams = () =>

@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { ArrowRight, ChevronRight } from 'lucide-react';
-import { Column, LanguageButton } from '@/components/shell';
+import { Column, Footer } from '@/components/shell';
 import { DateTile, useTimes } from '@/components/slots';
 import {
   Actions,
@@ -259,7 +259,7 @@ export function AnswerView({
               {button(current ? m.answer.update : m.answer.submit)}
             </Actions>
           )}
-          {!data.admin && <LanguageButton />}
+          {!data.admin && <Footer />}
         </div>
       </form>
     </Column>
@@ -337,7 +337,7 @@ export function ClosedView({ data, show }: EventProps) {
           </Button>
         </Actions>
       )}
-      <LanguageButton />
+      <Footer />
     </Column>
   );
 }

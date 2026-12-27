@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { aboutText } from '../../src/i18n/about';
 import { en } from '../../src/i18n/messages/en';
 import { ja } from '../../src/i18n/messages/ja';
 
@@ -14,6 +15,7 @@ function shape(value: unknown, path = ''): [string, string][] {
 }
 test('every language has the same messages and placeholders', () => {
   assert.deepEqual(shape(en), shape(ja));
+  assert.deepEqual(shape(aboutText.en), shape(aboutText.ja));
   for (const [path] of shape(ja)) assert.ok(path);
 });
 test('no message is empty', () => {

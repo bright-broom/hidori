@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Briefcase, Plane, Utensils } from 'lucide-react';
 import { DatePicker } from '@/components/date-picker';
 import { AddField, OptionFields } from '@/components/options';
-import { Loading, Shell, Split, Steps } from '@/components/shell';
+import { Footer, Loading, Shell, Split, Steps } from '@/components/shell';
 import { commonTime } from '@/components/slots';
 import {
   Actions,
@@ -192,6 +192,7 @@ export function CreateScreen() {
                 </>
               }
             />
+            <Footer />
           </>
         )}
       </Steps>

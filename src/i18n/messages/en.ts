@@ -39,6 +39,7 @@ export const en: Messages = {
     notFound: 'Page not found',
     notFoundReason: 'The address may have changed, or the page was removed.',
     privacy: 'Your data',
+    about: 'About hidori',
   },
   steps: { dates: 'Dates', answers: 'Answers', decided: 'Decided', label: 'Progress' },
   create: {

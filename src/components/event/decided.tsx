@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { CalendarPlus, Link2 } from 'lucide-react';
-import { Column, LanguageButton, SendLabel, Split, useCopy, useSend } from '@/components/shell';
+import { Column, Footer, SendLabel, Split, useCopy, useSend } from '@/components/shell';
 import { BigDate, useTimes } from '@/components/slots';
 import { Actions, Button, PageTitle, Panel, SectionTitle, Sheet } from '@/components/ui';
 import { useConfirm } from '@/components/ui/confirm';
@@ -120,7 +120,7 @@ export function DecidedView({ id, data, show, change }: EventProps) {
           </Actions>
         )}
         <p className="text-end text-note text-muted">{m.decided.guestNote}</p>
-        <LanguageButton />
+        <Footer />
       </Column>
     );
   return (

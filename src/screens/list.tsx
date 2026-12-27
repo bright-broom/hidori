@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CalendarPlus } from 'lucide-react';
-import { Column, LanguageButton, Loading, Shell } from '@/components/shell';
+import { Column, Footer, Loading, Shell } from '@/components/shell';
 import { BigDate } from '@/components/slots';
 import { Actions, Button, PageTitle, Panel, RowButton, SectionTitle } from '@/components/ui';
 import { useI18n } from '@/i18n/context';
@@ -132,7 +132,7 @@ export function ListScreen() {
           </Button>
         </Actions>
         <p className="text-note text-muted">{m.list.note}</p>
-        <div className="flex items-center justify-end gap-g4">
+        <div className="flex flex-wrap items-center justify-end gap-x-g4">
           <Button
             variant="quiet"
             size="sm"
@@ -141,7 +141,7 @@ export function ListScreen() {
           >
             {m.site.privacy}
           </Button>
-          <LanguageButton />
+          <Footer />
         </div>
       </Column>
     </Shell>
