@@ -33,6 +33,7 @@ export const en: Messages = {
     description:
       'Pick possible dates and send one link. No accounts, no ads, and not even we can read names or answers.',
     eventTitle: 'When are you free? | hidori',
+    image: 'When are you free?',
     eventDescription: 'Answer without signing up.',
     home: 'Create a schedule',
     notFound: 'Page not found',
@@ -88,6 +89,7 @@ export const en: Messages = {
     more: 'Send to those who haven’t answered',
     link: 'Link',
     message: 'Copy message',
+    share: 'Send',
     plusLink: '+ the link to answer',
     text: 'When are you free for {title}?\nYou can answer without signing up.',
     textUntil: 'Please answer by {day}.',
@@ -110,7 +112,8 @@ export const en: Messages = {
     commentPlaceholder: 'e.g. I can surely make it from 8 pm',
     left: 'Answer {count} more to send',
     needName: 'Add your name to send',
-    sameName: 'Someone already used this name. Please use one people can tell apart.',
+    sameName:
+      'This name is already used. If that was someone else, please use a name people can tell apart. If it was you, open the same link in the app you used then to edit your answer.',
     submit: 'Send answer',
     update: 'Save answer',
     sending: 'Sending',
@@ -179,6 +182,10 @@ export const en: Messages = {
     undoTitle: 'Undo the decision?',
     undoText:
       'The date disappears for everyone. If the deadline has not passed, people can answer again.',
+    helpTitle: 'If the calendar did not open',
+    helpText:
+      'Apps like LINE cannot always pass events to your calendar. Copy the link and open it in Safari.',
+    helpCopy: 'Copy link',
     guestNote: 'If you can no longer come, please tell the organizer.',
   },
   edit: {

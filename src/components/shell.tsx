@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { CalendarCheck, CalendarDays, Check, LoaderCircle } from 'lucide-react';
+import { CalendarCheck, CalendarDays, Check, Copy, LoaderCircle, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { Actions, Button, Sheet, Tap } from '@/components/ui';
 import { useI18n } from '@/i18n/context';
@@ -234,4 +234,30 @@ export function useCopy() {
       toast.error(messages.common.copyFailed);
     }
   };
+}
+/** スマホでは共有の画面を開いて、LINE などへ直接送る。使えなければコピーする */
+const canShare = () => 'share' in navigator && window.matchMedia('(pointer: coarse)').matches;
+export function useSend() {
+  const copy = useCopy();
+  return async (text: string) => {
+    if (!canShare()) return copy(text);
+    try {
+      // text と url を分けると、片方しか受け取らないアプリがある。リンクが落ちないように1つにする
+      await navigator.share({ text });
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) await copy(text);
+    }
+  };
+}
+/** 押したときに起きることに合わせて、「送る」か「…をコピー」を出す */
+export function SendLabel({ copy }: { copy: string }) {
+  const { messages: m } = useI18n();
+  const share = canShare();
+  const Icon = share ? Send : Copy;
+  return (
+    <>
+      <Icon className="size-[1.125rem]" aria-hidden="true" />
+      {share ? m.send.share : copy}
+    </>
+  );
 }

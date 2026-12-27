@@ -14,7 +14,8 @@
     "check:unused": "knip",
     "format": "prettier --write .",
     "db:production": "wrangler d1 migrations apply hidori --remote",
-    "deploy:production": "pnpm build && wrangler deploy"
+    "deploy:production": "pnpm build && wrangler deploy",
+    "images": "tsx scripts/render-images.mts"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",
@@ -47,5 +48,7 @@
     "wrangler": "^4.168.0"
   },
   "packageManager": "pnpm@10.23.0",
-  "engines": { "node": ">=22.0.0" }
+  "engines": {
+    "node": ">=22.0.0"
+  }
 }

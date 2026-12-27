@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
-import { Check, Copy, Link2, Pencil } from 'lucide-react';
-import { Column, LanguageButton, Split, useCopy } from '@/components/shell';
+import { Check, Link2, Pencil } from 'lucide-react';
+import { Column, LanguageButton, SendLabel, Split, useCopy, useSend } from '@/components/shell';
 import { BigDate, DateTile, useTimes } from '@/components/slots';
 import {
   Actions,
@@ -42,6 +42,7 @@ function ShareButtons({
   const { messages: m } = useI18n();
   const { link, text } = useInvitation(props);
   const copy = useCopy();
+  const send = useSend();
   return (
     <Actions>
       <Button variant="paper" onClick={() => void copy(link())}>
@@ -50,10 +51,9 @@ function ShareButtons({
       </Button>
       <Button
         variant={strong ? 'default' : 'paper'}
-        onClick={() => void copy(`${text}\n${link()}`)}
+        onClick={() => void send(`${text}\n${link()}`)}
       >
-        <Copy className="size-[1.125rem]" aria-hidden="true" />
-        {m.send.message}
+        <SendLabel copy={m.send.message} />
       </Button>
     </Actions>
   );

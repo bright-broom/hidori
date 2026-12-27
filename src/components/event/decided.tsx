@@ -1,18 +1,24 @@
 'use client';
-import { CalendarPlus, Copy } from 'lucide-react';
-import { Column, LanguageButton, Split, useCopy } from '@/components/shell';
+import { useState } from 'react';
+import { CalendarPlus, Link2 } from 'lucide-react';
+import { Column, LanguageButton, SendLabel, Split, useCopy, useSend } from '@/components/shell';
 import { BigDate, useTimes } from '@/components/slots';
-import { Actions, Button, PageTitle, Panel, SectionTitle } from '@/components/ui';
+import { Actions, Button, PageTitle, Panel, SectionTitle, Sheet } from '@/components/ui';
 import { useConfirm } from '@/components/ui/confirm';
 import { useI18n } from '@/i18n/context';
 import { calendarFile, endTime, googleCalendarUrl } from '@/lib/domain/time';
 import { Attendance } from './people';
 import type { EventProps } from './types';
 
+/** LINE・Facebook・Instagram などの中で開くブラウザ */
+const IN_APP = /\bLine\/|FBAN|FBAV|Instagram/;
+
 export function DecidedView({ id, data, show, change }: EventProps) {
   const { messages: m, t, slot: slotName } = useI18n();
   const confirm = useConfirm();
   const copy = useCopy();
+  const send = useSend();
+  const [help, setHelp] = useState(false);
   const { plan, answers, admin } = data;
   const times = useTimes(plan);
   const slot = plan.slots.find((item) => item.id === plan.decided);
@@ -34,6 +40,8 @@ export function DecidedView({ id, data, show, change }: EventProps) {
     link.download = 'hidori.ics';
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    // アプリの中のブラウザは、ファイルを渡せずに無反応で終わることがある
+    if (IN_APP.test(navigator.userAgent)) setHelp(true);
   }
   const hero = (
     <Panel
@@ -71,6 +79,17 @@ export function DecidedView({ id, data, show, change }: EventProps) {
       )}
     </Panel>
   );
+  const calendarHelp = (
+    <Sheet open={help} onClose={() => setHelp(false)} title={m.decided.helpTitle}>
+      <p>{m.decided.helpText}</p>
+      <Actions>
+        <Button onClick={() => void copy(window.location.href)}>
+          <Link2 className="size-[1.125rem]" aria-hidden="true" />
+          {m.decided.helpCopy}
+        </Button>
+      </Actions>
+    </Sheet>
+  );
   const people = (
     <Panel className="flex flex-col gap-g3">
       <SectionTitle
@@ -85,6 +104,7 @@ export function DecidedView({ id, data, show, change }: EventProps) {
       <Column>
         <PageTitle title={m.decided.title}>{m.decided.guestLead}</PageTitle>
         {hero}
+        {calendarHelp}
         {plan.memo && (
           <Panel className="flex flex-col gap-g2">
             <SectionTitle title={m.decided.memo} />
@@ -107,6 +127,7 @@ export function DecidedView({ id, data, show, change }: EventProps) {
     <>
       <PageTitle title={m.decided.title}>{m.decided.lead}</PageTitle>
       {hero}
+      {calendarHelp}
       <Split
         main={
           <Panel className="flex flex-col gap-g3">
@@ -117,13 +138,12 @@ export function DecidedView({ id, data, show, change }: EventProps) {
             <Actions>
               <Button
                 onClick={() =>
-                  void copy(
+                  void send(
                     `${text}\n${window.location.origin}${window.location.pathname}${window.location.hash}`,
                   )
                 }
               >
-                <Copy className="size-[1.125rem]" aria-hidden="true" />
-                {m.decided.copy}
+                <SendLabel copy={m.decided.copy} />
               </Button>
             </Actions>
           </Panel>

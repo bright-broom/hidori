@@ -67,6 +67,8 @@ const localeOf = async ({ params }: Props): Promise<Locale> => {
   return isLocale(locale) ? locale : defaultLocale;
 };
 type I18n = ReturnType<typeof loadI18n>;
+/** 画像の URL を組み立てるための公開先。ドメインを変えたらここも変える */
+const SITE = new URL('https://hidori.brightbroom.dpdns.org');
 /** 1つの画面を、日本語の URL（/list）とほかの言語の URL（/en/list）の両方で出す */
 function definePage(
   path: string,
@@ -83,8 +85,17 @@ function definePage(
         title,
         description,
         applicationName: 'hidori',
-        icons: { icon: '/icon.svg' },
-        openGraph: { title, description, siteName: 'hidori', type: 'website' },
+        metadataBase: SITE,
+        icons: { icon: '/icon.svg', apple: '/apple-touch-icon.png' },
+        openGraph: {
+          title,
+          description,
+          siteName: 'hidori',
+          type: 'website',
+          // LINE などに貼ったときに出る画像。中身は暗号化されているので、どの日程も同じ絵にする
+          images: [{ url: `/og-${locale}.png`, width: 1200, height: 630 }],
+        },
+        twitter: { card: 'summary_large_image' },
         ...(index
           ? {
               alternates: {

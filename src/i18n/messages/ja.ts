@@ -32,6 +32,7 @@ export const ja = {
     description:
       '候補の日を選んでリンクを送るだけの日程調整アプリ。登録も広告もなく、名前と回答は運営者にも読めません。',
     eventTitle: '日程の都合を教えてください｜hidori',
+    image: 'いつ集まる？',
     eventDescription: '登録なしで回答できます。',
     home: '新しい日程を作る',
     notFound: 'ページが見つかりません',
@@ -87,6 +88,7 @@ export const ja = {
     more: 'まだの人に送る',
     link: 'リンク',
     message: '案内文をコピー',
+    share: '送る',
     plusLink: '＋回答用のリンク',
     text: '{title}の都合を教えてください。\n登録なしで答えられます。',
     textUntil: '{day}までにお願いします。',
@@ -109,7 +111,8 @@ export const ja = {
     commentPlaceholder: '例：20時からなら確実に行けます',
     left: 'あと{count}件答えると送れます',
     needName: '名前を入れると送れます',
-    sameName: '同じ名前の回答があります。区別できる名前にしてください。',
+    sameName:
+      '同じ名前の回答があります。別の人なら、区別できる名前にしてください。前に自分で答えたなら、そのとき使ったアプリで同じリンクを開くと直せます。',
     submit: '回答を送る',
     update: '回答を保存する',
     sending: '送っています',
@@ -177,6 +180,10 @@ export const ja = {
     undo: '決定を取り消す',
     undoTitle: '決定を取り消しますか？',
     undoText: '参加者の画面から決まった日が消えます。期限内なら、また回答できるようになります。',
+    helpTitle: 'カレンダーが開かないときは',
+    helpText:
+      'LINE などのアプリの中では、カレンダーに渡せないことがあります。リンクをコピーして、Safari で開いてください。',
+    helpCopy: 'リンクをコピー',
     guestNote: '行けなくなったときは、幹事に連絡してください。',
   },
   edit: {

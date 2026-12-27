@@ -384,3 +384,79 @@ test('people can look at the answers before answering, without losing input', as
   await guest.getByRole('button', { name: '自分の都合を答える' }).click();
   await expect(guest.getByLabel('名前')).toHaveValue('りく');
 });
+
+test('on phones, sending opens the share sheet with the text and the link together', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'スマホだけの動き');
+  await page.addInitScript(() => {
+    navigator.share = async ({ text } = {}) => {
+      const root = document.documentElement;
+      if (root.dataset.share === 'cancel') throw new DOMException('', 'AbortError');
+      if (root.dataset.share === 'broken') throw new DOMException('', 'NotAllowedError');
+      root.dataset.shared = text;
+    };
+    navigator.clipboard.writeText = async (text) => {
+      document.documentElement.dataset.copied = text;
+    };
+  });
+  const link = await create(page);
+  const root = page.locator('html');
+  const send = page.getByRole('button', { name: '送る', exact: true });
+  await send.click();
+  await expect(root).toHaveAttribute('data-shared', /チーム新年会の都合を教えてください/);
+  expect((await root.getAttribute('data-shared'))!.endsWith(`\n${link}`)).toBe(true);
+  // やめたときは何もしない。共有が使えなかったときは、代わりにコピーする
+  await root.evaluate((element) => (element.dataset.share = 'cancel'));
+  await send.click();
+  await expect(root).not.toHaveAttribute('data-copied', /./);
+  await root.evaluate((element) => (element.dataset.share = 'broken'));
+  await send.click();
+  await expect(page.getByText('コピーしました')).toBeVisible();
+  expect((await root.getAttribute('data-copied'))!.endsWith(`\n${link}`)).toBe(true);
+});
+
+test('inside LINE, the calendar button explains what to do', async ({ page, browser }) => {
+  const link = await create(page);
+  await answer(await device(browser, page), link, 'はる', '○○○');
+  await page.reload();
+  await page.getByRole('button', { name: 'この日に決める' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '決める' }).click();
+  await expect(page.getByRole('heading', { name: '決まりました' })).toBeVisible();
+  const line = await device(browser, page, {
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Safari Line/15.20.0',
+  });
+  await line.goto(link);
+  await line.getByRole('button', { name: 'iPhone' }).click();
+  const help = line.getByRole('dialog', { name: 'カレンダーが開かないときは' });
+  await expect(help).toBeVisible();
+  expect(await copied(line, 'リンクをコピー')).toContain(new URL(link).hash);
+});
+
+test('a link shows a picture when it is posted in a chat', async ({ request }) => {
+  for (const [path, locale] of [
+    ['/', 'ja'],
+    ['/e/abcdefabcdef', 'ja'],
+    ['/en/e/abcdefabcdef', 'en'],
+  ]) {
+    const html = await (await request.get(path)).text();
+    const image = html.match(/property="og:image" content="([^"]+)"/)?.[1] ?? '';
+    expect(image).toMatch(new RegExp(`^https://.+/og-${locale}\\.png$`));
+    const picture = await request.get(new URL(image).pathname);
+    expect([picture.status(), picture.headers()['content-type']]).toEqual([200, 'image/png']);
+  }
+});
+
+test('answering twice from another app explains how to edit the first answer', async ({
+  page,
+  browser,
+}) => {
+  const link = await create(page);
+  await answer(await device(browser, page), link, 'はる', '○○○');
+  const again = await device(browser, page);
+  await again.goto(link);
+  await again.getByLabel('名前').fill('はる');
+  await expect(again.getByText('前に自分で答えたなら')).toBeVisible();
+});
