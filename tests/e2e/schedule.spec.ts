@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { answer, create, device, mark } from './helpers';
+import { answer, copied, create, device, mark } from './helpers';
 
 test('from choosing dates to the decision, across three devices', async ({ page, browser }) => {
   const link = await create(page);
@@ -192,10 +192,8 @@ test('the organizer link works on another device and leaves the address bar', as
   browser,
 }) => {
   const link = await create(page);
-  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.getByRole('button', { name: 'この日程の設定' }).click();
-  await page.getByRole('button', { name: '幹事用リンクをコピー' }).click();
-  const adminLink = await page.evaluate(() => navigator.clipboard.readText());
+  const adminLink = await copied(page, '幹事用リンクをコピー');
   expect(adminLink.startsWith(link)).toBe(true);
   const other = await device(browser, page);
   await other.goto(adminLink);
@@ -258,11 +256,9 @@ test('the draft and the Back button keep work', async ({ page, browser }) => {
 
 test('an edit from an old screen does not overwrite a newer one', async ({ page, browser }) => {
   const link = await create(page);
-  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.getByRole('button', { name: 'この日程の設定' }).click();
-  await page.getByRole('button', { name: '幹事用リンクをコピー' }).click();
   const other = await device(browser, page);
-  await other.goto(await page.evaluate(() => navigator.clipboard.readText()));
+  await other.goto(await copied(page, '幹事用リンクをコピー'));
   const rename = async (target: typeof page, title: string) => {
     await target.getByLabel('イベント名').fill(title);
     await target.getByRole('button', { name: '保存する' }).click();
@@ -294,4 +290,97 @@ test('the server refuses answers after the deadline, except from the organizer',
   const refused = await request.put(url, { data: { data }, headers: guest });
   expect([refused.status(), (await refused.json()).code]).toEqual([409, 'closed']);
   expect((await request.put(url, { data: { data }, headers: admin })).status()).toBe(201);
+});
+
+test('keys survive when the browser clears its storage', async ({ page, browser }) => {
+  const link = await create(page);
+  const guest = await device(browser, page);
+  await answer(guest, link, 'はる', '○×○');
+  await page.reload();
+  for (const [target, button] of [
+    [page, 'この日に決める'],
+    [guest, '自分の回答を直す'],
+  ] as const) {
+    // Safari が、7日使われなかったサイトの保存内容を消した状態
+    await target.evaluate(() => localStorage.clear());
+    await target.goto('about:blank');
+    await target.goto(link);
+    await expect(target.getByRole('button', { name: button })).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'この日に決める' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '決める' }).click();
+  await expect(page.getByRole('heading', { name: '決まりました' })).toBeVisible();
+  // ほかの人の端末には、どちらの鍵も渡らない
+  const stranger = await device(browser, page);
+  await stranger.goto(link);
+  await expect(stranger.getByRole('heading', { name: '決まりました' })).toBeVisible();
+  await expect(stranger.getByRole('button', { name: '決定を取り消す' })).toHaveCount(0);
+});
+
+test('a cookie alone cannot change anything, and never holds the reading key', async ({ page }) => {
+  const link = await create(page);
+  const { pathname, hash } = new URL(link);
+  const id = pathname.split('/').pop();
+  const cookies = (await page.context().cookies(`${link.split('/e/')[0]}/api/events/${id}`)).filter(
+    ({ path }) => path.startsWith('/api/events/'),
+  );
+  expect(
+    cookies.map(({ name, path, httpOnly, sameSite }) => [name, path, httpOnly, sameSite]),
+  ).toEqual([['admin', `/api/events/${id}`, true, 'Strict']]);
+  expect(cookies[0].value).not.toContain(hash.slice(1));
+  const refused = await page.evaluate(
+    async (path) => (await fetch(path, { method: 'DELETE' })).status,
+    `/api/events/${id}`,
+  );
+  expect(refused).toBe(403);
+});
+
+test('the steps open everyone’s answers, before and after the decision', async ({
+  page,
+  browser,
+}) => {
+  const link = await create(page);
+  const guest = await device(browser, page);
+  await answer(guest, link, 'はる', '○×○');
+  await page.reload();
+  const step = (name: string) =>
+    page.getByRole('list', { name: '進み具合' }).getByRole('button', { name });
+  await page.getByRole('button', { name: 'この日程の設定' }).click();
+  await step('みんなの回答').click();
+  await expect(page.getByText('いちばん集まれる日')).toBeVisible();
+  await expect(step('決定')).toHaveCount(0);
+  await step('候補日').click();
+  await expect(page.getByRole('heading', { name: '候補を直す' })).toBeVisible();
+  await step('みんなの回答').click();
+  // 1位ではない日に決めても、見返したときに目立つのは決まった日
+  await page.getByRole('button', { name: /行けない はる/ }).click();
+  await page.getByRole('button', { name: /9（.*に決める$/ }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '決める' }).click();
+  await expect(page.getByRole('heading', { name: '決まりました' })).toBeVisible();
+  await step('みんなの回答').click();
+  await expect(page.getByText('決まった日', { exact: true })).toBeVisible();
+  await expect(page.getByText('1人中0人')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'この日に決める' })).toHaveCount(0);
+  await step('決定').click();
+  await expect(page.getByRole('heading', { name: '決まりました' })).toBeVisible();
+
+  await guest.goto(link);
+  await guest.getByRole('button', { name: 'みんなの回答を見る' }).click();
+  await expect(guest.getByText('決まった日', { exact: true })).toBeVisible();
+  await expect(guest.getByRole('button', { name: '自分の回答を直す' })).toHaveCount(0);
+});
+
+test('people can look at the answers before answering, without losing input', async ({
+  page,
+  browser,
+}) => {
+  const link = await create(page);
+  await answer(await device(browser, page), link, 'はる', '○○○');
+  const guest = await device(browser, page);
+  await guest.goto(link);
+  await guest.getByLabel('名前').fill('りく');
+  await guest.getByRole('button', { name: /1人が回答/ }).click();
+  await expect(guest.getByRole('heading', { name: 'みんなの回答' })).toBeVisible();
+  await guest.getByRole('button', { name: '自分の都合を答える' }).click();
+  await expect(guest.getByLabel('名前')).toHaveValue('りく');
 });

@@ -53,6 +53,18 @@ test('every main screen passes layout and accessibility checks', async ({ page, 
     await page.goto(link.replace('#', `?v=${view}#`));
     await inspect(page, view);
   }
+  await page.goto(link.replace('#', '?v=result#'));
+  await page.getByRole('button', { name: 'この日に決める' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '決める' }).click();
+  await expect(page.getByRole('heading', { name: '決まりました' })).toBeVisible();
+  await inspect(page, 'decided');
+  await page
+    .getByRole('list', { name: '進み具合' })
+    .getByRole('button', { name: 'みんなの回答' })
+    .click();
+  await inspect(page, 'result after the decision');
+  await guest.goto(link);
+  await inspect(guest, 'guest decided');
   await page.goto('/list');
   await inspect(page, 'list');
   await page.goto('/privacy');
@@ -69,6 +81,7 @@ test('twenty people stay readable', async ({ page, browser }) => {
   for (const [index, name] of names.entries()) {
     await answer(guest, link, name, '○△×'.slice(index % 3) + '○△×'.slice(0, index % 3));
     await guest.evaluate(() => localStorage.clear());
+    await guest.context().clearCookies();
   }
   await page.reload();
   await expect(page.getByText('+4')).toBeVisible();

@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ChevronRight } from 'lucide-react';
 import { Column, LanguageButton } from '@/components/shell';
 import { DateTile, useTimes } from '@/components/slots';
 import {
@@ -13,6 +13,7 @@ import {
   MarkSwitch,
   PageTitle,
   Panel,
+  Tap,
   TextInput,
   Warning,
 } from '@/components/ui';
@@ -29,9 +30,23 @@ import {
 } from '@/lib/store';
 import type { EventProps } from './types';
 
-function EventPanel({ data, note }: Pick<EventProps, 'data'> & { note?: string }) {
+function EventPanel({
+  data,
+  note,
+  onView,
+}: Pick<EventProps, 'data'> & {
+  note?: string;
+  /** 押すと、みんなの回答を見る */
+  onView?: () => void;
+}) {
   const { messages: m, t, fullDay } = useI18n();
   const { plan, answers } = data;
+  const crowd = (
+    <>
+      <Crowd people={answers.map(({ name }, index) => ({ name, index }))} />
+      {t(m.answer.answered, { count: answers.length })}
+    </>
+  );
   return (
     <Panel tone="accent">
       <h1 className="text-title font-extrabold wrap-anywhere">{plan.title}</h1>
@@ -42,12 +57,15 @@ function EventPanel({ data, note }: Pick<EventProps, 'data'> & { note?: string }
         <span>
           {note ?? (plan.deadline ? t(m.answer.until, { day: fullDay(plan.deadline) }) : '')}
         </span>
-        {answers.length > 0 && (
-          <span className="flex items-center gap-g2">
-            <Crowd people={answers.map(({ name }, index) => ({ name, index }))} />
-            {t(m.answer.answered, { count: answers.length })}
-          </span>
-        )}
+        {answers.length > 0 &&
+          (onView ? (
+            <Tap onClick={onView} className="flex min-h-11 items-center gap-g2 font-bold">
+              {crowd}
+              <ChevronRight className="size-4" aria-hidden="true" />
+            </Tap>
+          ) : (
+            <span className="flex items-center gap-g2">{crowd}</span>
+          ))}
       </div>
     </Panel>
   );
@@ -128,7 +146,7 @@ export function AnswerView({
         }}
         className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.618fr)] lg:gap-g4"
       >
-        <EventPanel data={data} />
+        <EventPanel data={data} onView={own ? () => show('result') : undefined} />
         <div className="flex min-w-0 flex-col gap-4">
           {current && !own && (
             <p className="font-bold">{t(m.answer.editing, { name: current.name })}</p>

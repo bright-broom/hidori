@@ -133,6 +133,9 @@ export const en: Messages = {
     lead: 'Best dates first. Tap one to see everyone.',
     guestLead: 'The organizer picks the date. It will appear here.',
     best: 'Best date',
+    decided: 'Chosen date',
+    decidedLead: 'You can still look back at everyone’s answers.',
+    seeDecision: 'See the decision',
     bestSoFar: 'Best date so far',
     ties: 'Tied with {count} more',
     ratio: '{count} of {total}',
@@ -269,7 +272,7 @@ export const en: Messages = {
       'People who know the link can see the schedule and answers. Do not post it where others can see it.',
     device: 'What stays on this device',
     deviceText:
-      'The list of schedules you opened, the keys to edit them, and unsent input. Clearing your browser data removes them.',
+      'The list of schedules you opened, the keys to edit them, and unsent input. The keys to edit are also kept in a cookie for a year, so they survive if the browser clears the list. Clearing your browser data removes them.',
     deleted: 'When it is deleted',
     deletedText: 'When the organizer deletes it, or after a year without changes.',
   },

@@ -1,11 +1,18 @@
 import { defineConfig } from '@playwright/test';
 
 const external = process.env.PLAYWRIGHT_BASE_URL;
-const webkit = process.env.CI ? [phone('mobile-webkit', 'webkit', 390)] : [];
+// 手元に Playwright の Chromium がないときは、入っている Chrome を使う
+const chrome = { executablePath: process.env.CHROME_PATH };
 function phone(name: string, browserName: 'chromium' | 'webkit', width: number) {
   return {
     name,
-    use: { browserName, viewport: { width, height: 800 }, isMobile: true, hasTouch: true },
+    use: {
+      browserName,
+      viewport: { width, height: 800 },
+      isMobile: true,
+      hasTouch: true,
+      launchOptions: browserName === 'chromium' ? chrome : {},
+    },
   };
 }
 export default defineConfig({
@@ -20,13 +27,19 @@ export default defineConfig({
     timezoneId: 'Asia/Tokyo',
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
-    // 手元に Playwright のブラウザがないときは、入っている Chrome を使う
-    launchOptions: { executablePath: process.env.CHROME_PATH },
   },
   projects: [
-    { name: 'desktop', use: { browserName: 'chromium', viewport: { width: 1440, height: 1000 } } },
+    {
+      name: 'desktop',
+      use: {
+        browserName: 'chromium',
+        viewport: { width: 1440, height: 1000 },
+        launchOptions: chrome,
+      },
+    },
     phone('mobile', 'chromium', 320),
-    ...webkit,
+    // iPhone の Safari と同じ描画エンジン
+    phone('iphone', 'webkit', 390),
   ],
   webServer: external
     ? undefined

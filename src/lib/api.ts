@@ -23,6 +23,11 @@ export type Schedule = {
   readonly rev: number;
   readonly closed: boolean;
   readonly admin: boolean;
+  /** 書き換えるための鍵。端末の保存が消されていても、Cookie に残っていれば戻る */
+  readonly keys: {
+    readonly admin?: string;
+    readonly own?: { readonly id: string; readonly token: string };
+  };
   /** 外せない人の回答の番号。幹事だけに見える */
   readonly must: ReadonlySet<string>;
 };
@@ -68,12 +73,14 @@ type Loaded = {
   data: string;
   rev: number;
   closed: boolean;
-  admin?: boolean;
+  admin?: string;
+  own?: { id: string; token: string };
   private?: string | null;
   answers: { id: string; data: string }[];
 };
-export async function loadSchedule({ id, key, admin }: Access): Promise<Schedule> {
-  const loaded = await request<Loaded>('GET', id, admin);
+export async function loadSchedule({ id, key, admin: saved }: Access): Promise<Schedule> {
+  const loaded = await request<Loaded>('GET', id, saved);
+  const { admin, own } = loaded;
   const plan = readPlan(await open(key, planPurpose(id), loaded.data));
   // 1件だけ壊れていても、ほかの回答は見せる
   const answers = await Promise.all(
@@ -98,7 +105,8 @@ export async function loadSchedule({ id, key, admin }: Access): Promise<Schedule
     answers: answers.filter((answer) => answer !== null),
     rev: loaded.rev,
     closed: loaded.closed,
-    admin: !!loaded.admin,
+    admin: !!admin,
+    keys: { admin, own },
     must: new Set(Array.isArray(must) ? must.filter((item) => typeof item === 'string') : []),
   };
 }

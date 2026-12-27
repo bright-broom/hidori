@@ -61,7 +61,8 @@ export function EventScreen() {
         decided: slots.find(({ id }) => id === decided),
         count: next.answers.length,
         // 幹事の鍵が違っていたら、参加者として開く
-        admin: next.admin ? event.admin : undefined,
+        admin: next.keys.admin,
+        answer: savedEvent(event.id)?.answer ?? next.keys.own,
       }),
     );
   }, []);
@@ -180,7 +181,9 @@ export function EventScreen() {
   function current(): View {
     const { view } = place;
     if (admin && manager.includes(view as View)) return view as View;
-    if (plan.decided) return 'decided';
+    // 決まったあとも、回答を見返せる。出欠が変わったら、幹事が直せる
+    if (plan.decided && view === 'result' && answers.length) return 'result';
+    if (plan.decided && !(admin && view === 'answer')) return 'decided';
     if (view === 'answer' && (admin || !closed)) return 'answer';
     if (view === 'sent' && mine) return 'sent';
     if (view === 'result' && (admin || answers.length)) return 'result';
@@ -245,7 +248,13 @@ export function EventScreen() {
   return (
     <Shell>
       <Steps
-        current={plan.decided ? 2 : 1}
+        current={view === 'slots' ? 0 : view === 'decided' ? 2 : 1}
+        reached={plan.decided ? 2 : 1}
+        onSelect={{
+          0: plan.decided ? undefined : () => show('slots'),
+          1: plan.decided && !answers.length ? undefined : () => show('result'),
+          2: plan.decided ? () => show('decided') : undefined,
+        }}
         overview={{
           title: plan.title,
           label: m.steps.answers,

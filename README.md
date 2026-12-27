@@ -20,7 +20,7 @@ pnpm start   # http://127.0.0.1:3200（データはこの PC の .wrangler/ に�
 
 ```sh
 pnpm check      # 書式・型・デザインの決まり・使っていないコード・単体テスト・ビルド
-pnpm test:e2e   # 画面を通しで動かす。手元の Chrome を使うときは CHROME_PATH を指定
+pnpm test:e2e   # 画面を通しで動かす。Chrome と、Safari と同じ WebKit を使う（`pnpm exec playwright install webkit`）。手元の Chrome を使うときは CHROME_PATH を指定
 ```
 
 ## 場所

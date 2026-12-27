@@ -188,8 +188,10 @@ export function ResultView(
   const { plan, answers, admin, must } = data;
   const times = useTimes(plan);
   const rows = tally(plan, answers, must);
-  const [best] = rows;
-  const tied = ties(rows) - 1;
+  const decided = rows.find(({ slot }) => slot.id === plan.decided);
+  // 決まったあとは、いちばん集まれる日ではなく決まった日を目立たせる
+  const best = decided ?? rows[0];
+  const tied = decided ? 0 : ties(rows) - 1;
   const person = (answer: Answer) => ({ name: answer.name, index: answers.indexOf(answer) });
   const canAnswer = !closed || admin;
   async function decide(slot: Slot) {
@@ -221,7 +223,7 @@ export function ResultView(
     <Panel tone="accent" className="flex flex-col justify-between gap-g3 lg:p-g5">
       <div>
         <div className="flex min-h-8 items-center justify-between gap-g3">
-          <span>{admin ? m.result.best : m.result.bestSoFar}</span>
+          <span>{decided ? m.result.decided : admin ? m.result.best : m.result.bestSoFar}</span>
           <Crowd people={best.yes.map(person)} max={4} />
         </div>
         <div className="mt-g1">
@@ -237,7 +239,12 @@ export function ResultView(
           </span>
           {tied > 0 && <span className="block">{t(m.result.ties, { count: tied })}</span>}
         </p>
-        {admin && (
+        {decided && (
+          <Button size="lg" className="shrink-0" onClick={() => show('decided')}>
+            {m.result.seeDecision}
+          </Button>
+        )}
+        {admin && !decided && (
           <Button size="lg" className="shrink-0" onClick={() => void decide(best.slot)}>
             <Check className="size-[1.125rem]" aria-hidden="true" />
             {m.result.decide}
@@ -250,18 +257,18 @@ export function ResultView(
     <Panel className="pb-g3">
       <SectionTitle title={m.result.rows} note={m.result.rowsNote} />
       <ul className="mt-g1">
-        {rows.map((row, index) => (
+        {rows.map((row) => (
           <Row
             key={row.slot.id}
             row={row}
-            best={index === 0}
+            best={row === best}
             total={answers.length}
             open={open === row.slot.id}
             showMust={admin}
             data={data}
             time={times.of(row.slot)}
             onToggle={() => setOpen(open === row.slot.id ? '' : row.slot.id)}
-            onChoose={admin ? (slot) => void decide(slot) : undefined}
+            onChoose={admin && !decided ? (slot) => void decide(slot) : undefined}
           />
         ))}
       </ul>
@@ -272,7 +279,7 @@ export function ResultView(
     return (
       <Column>
         <PageTitle event={plan.title} title={m.result.title}>
-          {m.result.guestLead}
+          {decided ? m.result.decidedLead : m.result.guestLead}
         </PageTitle>
         {hero}
         {list}
@@ -290,7 +297,7 @@ export function ResultView(
   return (
     <>
       <PageTitle event={plan.title} title={m.result.title}>
-        {m.result.lead}
+        {decided ? m.result.decidedLead : m.result.lead}
       </PageTitle>
       {hero}
       <Split
@@ -313,10 +320,12 @@ export function ResultView(
                 onClick={() => show('answer')}
               />
             </Panel>
-            <div className="flex flex-col items-end gap-g2 pt-g1">
-              <span className="text-note text-muted">{m.send.more}</span>
-              <ShareButtons id={id} data={data} />
-            </div>
+            {!decided && (
+              <div className="flex flex-col items-end gap-g2 pt-g1">
+                <span className="text-note text-muted">{m.send.more}</span>
+                <ShareButtons id={id} data={data} />
+              </div>
+            )}
             <Actions>
               <Button variant="quiet" size="sm" className="px-0" onClick={() => show('settings')}>
                 {m.result.settings}

@@ -92,6 +92,13 @@ export function DecidedView({ id, data, show, change }: EventProps) {
           </Panel>
         )}
         {people}
+        {answers.length > 0 && (
+          <Actions>
+            <Button variant="outline" onClick={() => show('result')}>
+              {m.sent.view}
+            </Button>
+          </Actions>
+        )}
         <p className="text-end text-note text-muted">{m.decided.guestNote}</p>
         <LanguageButton />
       </Column>

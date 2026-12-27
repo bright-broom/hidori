@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { CalendarCheck, CalendarDays, Check, LoaderCircle } from 'lucide-react';
 import { toast } from 'sonner';
-import { Actions, Button, Sheet } from '@/components/ui';
+import { Actions, Button, Sheet, Tap } from '@/components/ui';
 import { useI18n } from '@/i18n/context';
 import { localizePath, locales, splitLocale } from '@/i18n/locales';
 import { cn } from '@/lib/utils';
@@ -46,37 +46,62 @@ type Overview = { title: string; label: string; value: string; unit?: string; no
 /** 幹事の3段階。スマホは上の進み具合、PC は左の濃い面で示す */
 export function Steps({
   current,
+  reached = current,
+  onSelect = {},
   overview,
   children,
 }: {
+  /** いま見ている手順 */
   current: 0 | 1 | 2;
+  /** 進んだところ。決まったあとに回答を見返すと、current より先になる */
+  reached?: 0 | 1 | 2;
+  /** 押して移れる手順だけを渡す */
+  onSelect?: Partial<Record<number, () => void>>;
   overview: Overview;
   children: ReactNode;
 }) {
   const { messages: m } = useI18n();
-  const steps = [m.steps.dates, m.steps.answers, m.steps.decided];
+  const steps = [m.steps.dates, m.steps.answers, m.steps.decided].map((name, index) => ({
+    name,
+    select: onSelect[index],
+    active: index === current,
+    done: index !== current && (index < reached || reached === 2),
+  }));
   return (
     <div className="grid items-start gap-g3 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-x-g5">
-      <ol aria-label={m.steps.label} className="grid grid-cols-3 gap-g1 pt-g2 text-note lg:hidden">
-        {steps.map((step, index) => (
-          <li key={step} aria-current={index === current ? 'step' : undefined}>
-            <span
-              className={cn(
-                'mb-g1 block h-[5px] rounded-full',
-                index < current ? 'bg-main' : index === current ? 'bg-accent' : 'bg-track',
+      <ol aria-label={m.steps.label} className="grid grid-cols-3 gap-g1 text-note lg:hidden">
+        {steps.map(({ name, select, active, done }) => {
+          const label = (
+            <>
+              <span
+                className={cn(
+                  'mb-g1 block h-[5px] rounded-full',
+                  active ? 'bg-accent' : done ? 'bg-main' : 'bg-track',
+                )}
+              />
+              <span
+                className={cn(
+                  'flex items-center gap-1',
+                  active ? 'font-bold' : select ? 'text-main' : 'text-muted',
+                )}
+              >
+                {done && <Check className="size-3" aria-hidden="true" />}
+                {name}
+              </span>
+            </>
+          );
+          return (
+            <li key={name} aria-current={active ? 'step' : undefined}>
+              {select ? (
+                <Tap onClick={select} className="block min-h-11 w-full pt-g2 pb-1 text-start">
+                  {label}
+                </Tap>
+              ) : (
+                <div className="min-h-11 pt-g2 pb-1">{label}</div>
               )}
-            />
-            <span
-              className={cn(
-                'flex items-center gap-1',
-                index === current ? 'font-bold' : 'text-muted',
-              )}
-            >
-              {index < current && <Check className="size-3" aria-hidden="true" />}
-              {step}
-            </span>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ol>
       <aside className="hidden rounded-panel bg-main p-3 text-sub lg:block">
         <div className="p-3 pb-g4">
@@ -89,28 +114,41 @@ export function Steps({
           {overview.note && <p className="mt-g2 text-note">{overview.note}</p>}
         </div>
         <ol aria-label={m.steps.label}>
-          {steps.map((step, index) => (
-            <li
-              key={step}
-              aria-current={index === current ? 'step' : undefined}
-              className={cn(
-                'flex min-h-[3.25rem] items-center gap-g3 rounded-control px-3 font-bold',
-                index === current && 'bg-accent text-main',
-              )}
-            >
-              <span
-                className={cn(
-                  'flex size-[1.625rem] shrink-0 items-center justify-center rounded-full text-note',
-                  index < current && 'bg-sub text-main',
-                  index === current && 'bg-main text-accent',
-                  index > current && 'border border-line',
+          {steps.map(({ name, select, active, done }, index) => {
+            const row = cn(
+              'flex min-h-[3.25rem] w-full items-center gap-g3 rounded-control px-3 text-start font-bold',
+              active && 'bg-accent text-main',
+              select && !active && 'hover:bg-sub/10',
+            );
+            const label = (
+              <>
+                <span
+                  className={cn(
+                    'flex size-[1.625rem] shrink-0 items-center justify-center rounded-full text-note',
+                    active
+                      ? 'bg-main text-accent'
+                      : done
+                        ? 'bg-sub text-main'
+                        : 'border border-line',
+                  )}
+                >
+                  {done ? <Check className="size-3.5" aria-hidden="true" /> : index + 1}
+                </span>
+                {name}
+              </>
+            );
+            return (
+              <li key={name} aria-current={active ? 'step' : undefined}>
+                {select ? (
+                  <Tap onClick={select} className={row}>
+                    {label}
+                  </Tap>
+                ) : (
+                  <div className={row}>{label}</div>
                 )}
-              >
-                {index < current ? <Check className="size-3.5" aria-hidden="true" /> : index + 1}
-              </span>
-              {step}
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ol>
       </aside>
       <div className="flex min-w-0 flex-col gap-4 lg:gap-g4">{children}</div>

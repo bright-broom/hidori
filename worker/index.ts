@@ -33,11 +33,27 @@ class ApiError extends Error {
     super(code);
   }
 }
-const json = (body: unknown, status = 200) =>
-  Response.json(body, {
-    status,
-    headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' },
-  });
+const json = (body: unknown, status = 200, cookies: string[] = []) => {
+  const headers = new Headers({ 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+  for (const cookie of cookies) headers.append('set-cookie', cookie);
+  return Response.json(body, { status, headers });
+};
+/*
+ * Safari は、7日分使われる間に触らなかったサイトの localStorage を消す。幹事が日を決められなくなるので、
+ * 書き換えるための鍵だけを、消されない「サーバーが付ける Cookie」にも残す。
+ * Cookie だけで書き換えは認めない。読み込みのときに端末へ返し、端末がヘッダーに付けて送る。
+ * 中身を読む鍵はここに来ないので、入れようがない。
+ */
+type Kept = 'admin' | 'answer';
+function keep(request: Request, id: string, name: Kept, value: string): string {
+  const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : '';
+  const age = value ? YEAR / 1000 : 0;
+  return `${name}=${value}; Path=/api/events/${id}; Max-Age=${age}; HttpOnly; SameSite=Strict${secure}`;
+}
+function kept(request: Request, name: Kept): string {
+  const cookies = request.headers.get('cookie')?.split('; ') ?? [];
+  return cookies.find((item) => item.startsWith(`${name}=`))?.slice(name.length + 1) ?? '';
+}
 
 async function sha256(text: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -88,9 +104,10 @@ async function api(request: Request, env: Env, path: string[]): Promise<Response
   // 作成。番号と鍵は端末で作るので、返事が届かずに送り直しても二重に作られない
   if (method === 'POST' && !part) {
     const hash = await sha256(token(request));
+    const cookie = keep(request, id, 'admin', token(request));
     if (event) {
       if (event.admin_hash !== hash) throw new ApiError(409, 'conflict');
-      return json({ rev: event.rev });
+      return json({ rev: event.rev }, 200, [cookie]);
     }
     const input = await body(request);
     await db
@@ -99,7 +116,7 @@ async function api(request: Request, env: Env, path: string[]): Promise<Response
       )
       .bind(id, hash, sealed(input.data, MAX_EVENT), deadline(input.deadlineAt), now)
       .run();
-    return json({ rev: 1 }, 201);
+    return json({ rev: 1 }, 201, [cookie]);
   }
   if (!event) throw new ApiError(404, 'notFound');
   const given = request.headers.get('x-token');
@@ -108,16 +125,28 @@ async function api(request: Request, env: Env, path: string[]): Promise<Response
 
   if (!part && method === 'GET') {
     const { results } = await db
-      .prepare('SELECT id, data FROM answers WHERE event_id = ? ORDER BY created_at, id')
+      .prepare(
+        'SELECT id, token_hash, data FROM answers WHERE event_id = ? ORDER BY created_at, id',
+      )
       .bind(id)
-      .all<{ id: string; data: string }>();
-    return json({
-      data: event.data,
-      rev: event.rev,
-      closed: !!event.closed || (event.deadline_at !== null && now >= event.deadline_at),
-      answers: results,
-      ...(admin ? { admin: true, private: event.private } : {}),
-    });
+      .all<{ id: string; token_hash: string; data: string }>();
+    const adminToken = admin ? given! : kept(request, 'admin');
+    const isAdmin = admin || (!!adminToken && (await sha256(adminToken)) === event.admin_hash);
+    const [answerId, answerToken = ''] = kept(request, 'answer').split('.');
+    const own = results.find((answer) => answer.id === answerId);
+    const isOwn = !!own && own.token_hash === (await sha256(answerToken));
+    return json(
+      {
+        data: event.data,
+        rev: event.rev,
+        closed: !!event.closed || (event.deadline_at !== null && now >= event.deadline_at),
+        answers: results.map(({ id: key, data }) => ({ id: key, data })),
+        ...(isAdmin ? { admin: adminToken, private: event.private } : {}),
+        ...(isOwn ? { own: { id: own.id, token: answerToken } } : {}),
+      },
+      200,
+      isAdmin ? [keep(request, id, 'admin', adminToken)] : [],
+    );
   }
 
   if (!part || part === 'private') {
@@ -152,7 +181,7 @@ async function api(request: Request, env: Env, path: string[]): Promise<Response
         db.prepare('DELETE FROM answers WHERE event_id = ?').bind(id),
         db.prepare('DELETE FROM events WHERE id = ?').bind(id),
       ]);
-      return json({});
+      return json({}, 200, [keep(request, id, 'admin', ''), keep(request, id, 'answer', '')]);
     }
   }
 
@@ -173,6 +202,8 @@ async function api(request: Request, env: Env, path: string[]): Promise<Response
       return json({});
     }
     const data = sealed((await body(request)).data, MAX_ANSWER);
+    // 幹事が代わりに直したときは、幹事の端末を「回答した本人」にしない
+    const cookies = admin ? [] : [keep(request, id, 'answer', `${answerId}.${token(request)}`)];
     if (answer) {
       await db.batch([
         db
@@ -180,7 +211,7 @@ async function api(request: Request, env: Env, path: string[]): Promise<Response
           .bind(data, id, answerId),
         touch,
       ]);
-      return json({});
+      return json({}, 200, cookies);
     }
     // 上限の確認と追加を1つの文で行い、同時に送られても超えないようにする
     const [{ meta }] = await db.batch([
@@ -193,7 +224,7 @@ async function api(request: Request, env: Env, path: string[]): Promise<Response
       touch,
     ]);
     if (!meta.changes) throw new ApiError(409, 'full');
-    return json({}, 201);
+    return json({}, 201, cookies);
   }
   throw new ApiError(405, 'invalid');
 }
