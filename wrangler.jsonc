@@ -37,7 +37,7 @@
         {
           "binding": "DB",
           "database_name": "hidori-preview",
-          "database_id": "PREVIEW_DATABASE_ID",
+          "database_id": "c48b4ef5-6371-45f2-ad13-00c5caf61eb1",
           "migrations_dir": "migrations",
         },
       ],
