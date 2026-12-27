@@ -27,4 +27,23 @@
   ],
   // 毎日 3:00（日本時間）に、1年間更新のない日程を消す
   "triggers": { "crons": ["0 18 * * *"] },
+  // 確認用。本番とは別の Worker と D1 を使う
+  "env": {
+    "preview": {
+      "name": "hidori-preview",
+      "workers_dev": true,
+      "preview_urls": false,
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "hidori-preview",
+          "database_id": "PREVIEW_DATABASE_ID",
+          "migrations_dir": "migrations",
+        },
+      ],
+      "ratelimits": [
+        { "name": "LIMITER", "namespace_id": "2702", "simple": { "limit": 120, "period": 60 } },
+      ],
+    },
+  },
 }

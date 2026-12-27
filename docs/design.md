@@ -23,5 +23,6 @@
 
 - 名前と商標、ドメイン
 - データの扱いの文面と連絡先
+- `public/_headers` の `X-Robots-Tag` を消す（消すまで検索に出ない）
 - D1 を作り `wrangler.jsonc` の `database_id` を差し替える
 - iPhone の Safari と、LINE の中のブラウザでの確認

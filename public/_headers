@@ -1,5 +1,7 @@
 # 静的ファイルのレスポンスヘッダー
 /*
+  # 公開するまでは検索に出さない。公開するときに次の行を消す
+  X-Robots-Tag: noindex, nofollow
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: no-referrer
