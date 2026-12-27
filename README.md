@@ -1,6 +1,6 @@
 # hidori
 
-候補の日を送って、みんなの都合を集め、集まる日を決める Web アプリ。名前は仮。
+候補の日を送って、みんなの都合を集め、集まる日を決める Web アプリ。<https://hidori.brightbroom.dpdns.org>
 
 - ログインはいりません。日程の中身は端末で暗号化して預けるので、運営者にも読めません。
 - 鍵はリンクの `#` より後ろにだけあります。リンクを知っている人は中身を読めます。
@@ -23,6 +23,14 @@ pnpm start   # http://127.0.0.1:3200（データはこの PC の .wrangler/ に�
 pnpm check      # 書式・型・デザインの決まり・使っていないコード・単体テスト・ビルド
 pnpm test:e2e   # 画面を通しで動かす。Chrome と、Safari と同じ WebKit を使う（`pnpm exec playwright install webkit`）。手元の Chrome を使うときは CHROME_PATH を指定
 ```
+
+## 公開先に反映する
+
+```sh
+pnpm release    # 検査とビルドのあと、データベースの変更と画面を Cloudflare へ反映する
+```
+
+公開先は `wrangler.jsonc` の `env.preview` です。名前は preview ですが、いま使われている日程もここに入っています。
 
 ## 場所
 

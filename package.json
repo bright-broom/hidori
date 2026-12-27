@@ -13,9 +13,8 @@
     "check": "pnpm lint && pnpm check:unused && pnpm typecheck && pnpm test && pnpm build",
     "check:unused": "knip",
     "format": "prettier --write .",
-    "db:production": "wrangler d1 migrations apply hidori --remote",
-    "deploy:production": "pnpm build && wrangler deploy",
-    "images": "tsx scripts/render-images.mts"
+    "images": "tsx scripts/render-images.mts",
+    "release": "pnpm check && wrangler d1 migrations apply hidori-preview --env preview --remote && wrangler deploy --env preview"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",

@@ -1,0 +1,12 @@
+import { defaultLocale, localizePath, locales } from '@/i18n/locales';
+
+/** 公開先。ドメインを変えたらここも変える */
+export const SITE = new URL('https://hidori.brightbroom.dpdns.org');
+/** 検索に出してよいページ。日程のページと一覧は、公開後も出さない */
+export const PUBLIC_PAGES = ['/', '/about', '/privacy'];
+/** 同じページの、各言語の URL。どの言語にも当てはまらない人には日本語を見せる */
+export const languageUrls = (path: string): Record<string, string> =>
+  Object.fromEntries([
+    ...locales.map(({ code }) => [code, new URL(localizePath(path, code), SITE).href]),
+    ['x-default', new URL(localizePath(path, defaultLocale), SITE).href],
+  ]);

@@ -38,3 +38,20 @@ test('someone who received a link can find out what hidori is, and come back', a
   await guest.goBack();
   await expect(guest.getByRole('heading', { name: 'みんなの回答' })).toBeVisible();
 });
+
+test('search engines are told which pages exist, and schedules stay out', async ({ request }) => {
+  const sitemap = await (await request.get('/sitemap.xml')).text();
+  const urls = [...sitemap.matchAll(/<loc>([^<]+)/g)].map(([, url]) => new URL(url).pathname);
+  expect(urls.sort()).toEqual(['/', '/about', '/en', '/en/about', '/en/privacy', '/privacy']);
+  expect(await (await request.get('/robots.txt')).text()).toContain('/sitemap.xml');
+  for (const path of urls) {
+    const html = await (await request.get(path)).text();
+    const canonical = html.match(/rel="canonical" href="([^"]+)"/)?.[1] ?? '';
+    expect(new URL(canonical).pathname).toBe(path);
+    expect(html).not.toContain('content="noindex"');
+  }
+  for (const path of ['/list', '/en/list', '/e/abcdefabcdef'])
+    expect(await (await request.get(path)).text()).toContain('content="noindex"');
+  const event = await request.get('/e/abcdefabcdef');
+  expect(event.headers()['x-robots-tag']).toContain('noindex');
+});

@@ -30,8 +30,8 @@
 
 ## 公開する前に決めること
 
-- 名前と商標、ドメイン（変えたら `src/screens/document.tsx` の `SITE` も変え、`pnpm images` で画像を作り直す）
+- 名前と商標、ドメイン（変えたら `src/lib/site.ts` の `SITE` も変え、`pnpm images` で画像を作り直す）
 - データの扱いの文面と連絡先
 - `public/_headers` の `X-Robots-Tag` を消す（消すまで検索に出ない）
-- D1 を作り `wrangler.jsonc` の `database_id` を差し替える
+- 公開先の名前（`hidori-preview`）を変えるなら、データベースは作り直さず同じものをつなぐ。作り直すと、いまある日程が消える
 - iPhone の Safari と、LINE の中のブラウザでの確認

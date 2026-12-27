@@ -11,7 +11,7 @@
     // ページと API は Worker を通す。https への移動と、日程のページ（/e/<id>）の振り分けのため
     "run_worker_first": ["/*", "!/_next/*"],
   },
-  // 公開するときに `wrangler d1 create hidori` で出た database_id に差し替える
+  // 手元で動かすときだけ使う。公開先のデータベースは env.preview にある
   "d1_databases": [
     {
       "binding": "DB",
@@ -26,7 +26,7 @@
   ],
   // 毎日 3:00（日本時間）に、1年間更新のない日程を消す
   "triggers": { "crons": ["0 18 * * *"] },
-  // 確認用。本番とは別の Worker と D1 を使う
+  // 公開先（https://hidori.brightbroom.dpdns.org）。使われている日程が入っているので、作り直さない
   "env": {
     "preview": {
       "name": "hidori-preview",

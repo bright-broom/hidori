@@ -6,9 +6,10 @@ import { Toaster } from '@/components/ui/sonner';
 import { palette, themeVariables } from '@/design/theme';
 import { loadI18n, loadMessages } from '@/i18n';
 import { I18nProvider } from '@/i18n/context';
-import { defaultLocale, isLocale, localizePath, locales, type Locale } from '@/i18n/locales';
+import { defaultLocale, isLocale, locales, type Locale } from '@/i18n/locales';
 import { aboutText } from '@/i18n/about';
 import { AboutScreen } from './about';
+import { languageUrls, PUBLIC_PAGES, SITE } from '@/lib/site';
 import { CreateScreen } from './create';
 import { EventScreen } from './event';
 import { ListScreen } from './list';
@@ -69,15 +70,14 @@ const localeOf = async ({ params }: Props): Promise<Locale> => {
   return isLocale(locale) ? locale : defaultLocale;
 };
 type I18n = ReturnType<typeof loadI18n>;
-/** 画像の URL を組み立てるための公開先。ドメインを変えたらここも変える */
-const SITE = new URL('https://hidori.brightbroom.dpdns.org');
 /** 1つの画面を、日本語の URL（/list）とほかの言語の URL（/en/list）の両方で出す */
 function definePage(
   path: string,
   render: (i18n: I18n) => ReactNode,
   text: (i18n: I18n) => { title: string; description?: string },
-  index = false,
 ) {
+  const index = PUBLIC_PAGES.includes(path);
+  const urls = languageUrls(path);
   return {
     Page: async (props: Props) => render(loadI18n(await localeOf(props))),
     async generateMetadata(props: Props): Promise<Metadata> {
@@ -100,11 +100,7 @@ function definePage(
         twitter: { card: 'summary_large_image' },
         ...(index
           ? {
-              alternates: {
-                languages: Object.fromEntries(
-                  locales.map(({ code }) => [code, localizePath(path, code)]),
-                ),
-              },
+              alternates: { canonical: urls[locale], languages: urls },
             }
           : { robots: { index: false } }),
       };
@@ -115,7 +111,6 @@ export const createPage = definePage(
   '/',
   () => <CreateScreen />,
   ({ messages: { site } }) => ({ title: site.title, description: site.description }),
-  true,
 );
 // リンクの中身は暗号化されているので、イベント名は出せない
 export const eventPage = definePage(
@@ -132,13 +127,11 @@ export const privacyPage = definePage(
   '/privacy',
   (i18n) => <PrivacyScreen {...i18n} />,
   ({ messages: { site } }) => ({ title: `${site.privacy} | hidori` }),
-  true,
 );
 export const aboutPage = definePage(
   '/about',
   (i18n) => <AboutScreen {...i18n} />,
   ({ locale }) => aboutText[locale],
-  true,
 );
 export const localeParams = () =>
   locales.filter(({ code }) => code !== defaultLocale).map(({ code }) => ({ locale: code }));
