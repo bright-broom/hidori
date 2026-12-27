@@ -1,0 +1,100 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --app-font: var(--font-numerals), var(--font-letters), sans-serif;
+}
+:root:lang(ja) {
+  --app-font:
+    var(--font-numerals), 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP',
+    'Yu Gothic UI', 'Meiryo', sans-serif;
+}
+
+/*
+ * 寸法は黄金比の刻み（ほぼ1.6倍ずつ）でそろえる。
+ * 文字：13・16・21・34・55・89 ／ 余白：5・8・13・21・34 ／ 角丸：13・21
+ * 押す場所は44px以上を優先する。
+ */
+@theme inline {
+  --color-*: initial;
+  --color-main: var(--c-main);
+  --color-sub: var(--c-sub);
+  --color-accent: var(--c-accent);
+  --color-paper: var(--c-paper);
+  --color-canvas: var(--c-canvas);
+  --color-soft: var(--c-soft);
+  --color-warn: var(--c-warn);
+  --color-track: var(--c-track);
+  --color-no: var(--c-no);
+  --color-line: var(--c-line);
+  --color-muted: var(--c-muted);
+  --font-sans: var(--app-font);
+  --text-*: initial;
+  --text-note: 0.8125rem;
+  --text-note--line-height: 1.618;
+  --text-base: 1rem;
+  --text-base--line-height: 1.618;
+  --text-head: 1.3125rem;
+  --text-head--line-height: 1.4;
+  --text-title: 2.125rem;
+  --text-title--line-height: 1.35;
+  --text-hero: 3.4375rem;
+  --text-hero--line-height: 1.1;
+  --text-mega: 5.5625rem;
+  --text-mega--line-height: 1;
+  --radius-control: 0.8125rem;
+  --radius-inner: 0.6875rem;
+  --radius-panel: 1.3125rem;
+  --spacing-g1: 0.3125rem;
+  --spacing-g2: 0.5rem;
+  --spacing-g3: 0.8125rem;
+  --spacing-g4: 1.3125rem;
+  --spacing-g5: 2.125rem;
+}
+
+@layer base {
+  html {
+    @apply bg-canvas font-sans text-base text-main antialiased;
+    text-autospace: normal;
+  }
+  body {
+    @apply min-w-0;
+    overflow-x: clip;
+    line-break: strict;
+  }
+  h1,
+  h2,
+  p {
+    text-wrap: pretty;
+  }
+  button,
+  a,
+  input,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-main;
+  }
+  svg {
+    flex-shrink: 0;
+  }
+  ::selection {
+    @apply bg-accent text-main;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

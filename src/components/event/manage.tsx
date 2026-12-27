@@ -1,0 +1,229 @@
+'use client';
+import { useState } from 'react';
+import { ArrowLeft, CalendarDays, Check, KeyRound, Pencil, Trash2 } from 'lucide-react';
+import { DatePicker } from '@/components/date-picker';
+import { AddField, OptionFields } from '@/components/options';
+import { useCopy } from '@/components/shell';
+import {
+  Actions,
+  Button,
+  Field,
+  PageTitle,
+  Panel,
+  RowButton,
+  SectionTitle,
+  TextInput,
+  Warning,
+} from '@/components/ui';
+import { useConfirm } from '@/components/ui/confirm';
+import { useI18n } from '@/i18n/context';
+import { newId } from '@/lib/crypto';
+import { LIMITS, type Slot } from '@/lib/domain/types';
+import { commonTime } from '@/components/slots';
+import type { EventProps } from './types';
+
+export function SettingsView({
+  data,
+  show,
+  adminLink,
+  onDelete,
+}: EventProps & { adminLink: () => string; onDelete: () => Promise<unknown> }) {
+  const { messages: m, t, fullDay } = useI18n();
+  const confirm = useConfirm();
+  const copy = useCopy();
+  const { plan, answers } = data;
+  return (
+    <>
+      <PageTitle event={plan.title} title={m.settings.title}>
+        {m.settings.lead}
+      </PageTitle>
+      <Panel className="py-g2">
+        {!plan.decided && (
+          <RowButton
+            icon={CalendarDays}
+            title={m.settings.slots}
+            note={m.settings.slotsNote}
+            onClick={() => show('slots')}
+          />
+        )}
+        <RowButton
+          icon={Pencil}
+          title={m.settings.details}
+          note={
+            plan.deadline
+              ? t(m.create.until, { day: fullDay(plan.deadline) })
+              : m.settings.noDeadline
+          }
+          onClick={() => show('details')}
+        />
+      </Panel>
+      <Panel className="flex flex-col gap-g3">
+        <SectionTitle title={m.settings.device} />
+        <p className="text-note text-muted">{m.settings.deviceNote}</p>
+        <Actions>
+          <Button variant="outline" onClick={() => void copy(adminLink())}>
+            <KeyRound className="size-[1.125rem]" aria-hidden="true" />
+            {m.settings.copy}
+          </Button>
+        </Actions>
+      </Panel>
+      <Panel className="py-g2">
+        <RowButton
+          icon={Trash2}
+          title={m.settings.remove}
+          note={m.settings.removeNote}
+          onClick={async () => {
+            const accepted = await confirm({
+              title: t(m.settings.removeTitle, { title: plan.title }),
+              text: t(m.settings.removeText, { count: answers.length }),
+              action: m.common.remove,
+            });
+            if (accepted) await onDelete();
+          }}
+        />
+      </Panel>
+      <Actions>
+        <Button variant="outline" onClick={() => show(plan.decided ? 'decided' : 'result')}>
+          <ArrowLeft className="size-[1.125rem]" aria-hidden="true" />
+          {plan.decided ? m.steps.decided : m.people.back}
+        </Button>
+      </Actions>
+    </>
+  );
+}
+
+function SaveRow({
+  disabled,
+  onCancel,
+  onSave,
+}: {
+  disabled: boolean;
+  onCancel: () => void;
+  onSave: () => void;
+}) {
+  const { messages: m } = useI18n();
+  return (
+    <Actions>
+      <Button variant="paper" size="lg" onClick={onCancel}>
+        {m.common.cancel}
+      </Button>
+      <Button size="lg" disabled={disabled} onClick={onSave}>
+        <Check className="size-[1.125rem]" aria-hidden="true" />
+        {m.common.save}
+      </Button>
+    </Actions>
+  );
+}
+
+/** 候補を直す。回答が集まったあとは、何が起きるかを保存の前に知らせる */
+export function EditSlots({ data, show, change }: EventProps) {
+  const { messages: m, t, day } = useI18n();
+  const { plan, answers } = data;
+  // 開いている間に回答が届いても、直している途中の内容は変えない
+  const [original] = useState(plan.slots);
+  const [slots, setSlots] = useState<readonly Slot[]>(plan.slots);
+  const [times, setTimes] = useState<readonly string[]>([commonTime(plan.slots) ?? '19:00']);
+  const [saving, setSaving] = useState(false);
+  const removed = original.filter(({ id }) => !slots.some((slot) => slot.id === id));
+  const added = slots.filter(({ id }) => !original.some((slot) => slot.id === id));
+  const name = (slot: Slot) => (slot.date ? day(slot.date) : slot.text);
+  const unchanged = JSON.stringify(slots) === JSON.stringify(original);
+  return (
+    <>
+      <PageTitle event={plan.title} title={m.edit.title}>
+        {m.edit.lead}
+      </PageTitle>
+      <Panel>
+        <DatePicker
+          slots={slots}
+          times={times}
+          original={original}
+          onSlots={setSlots}
+          onTimes={setTimes}
+        />
+      </Panel>
+      <Panel className="flex flex-col gap-g4">
+        <AddField
+          id="edit-time"
+          type="time"
+          label={m.options.time}
+          onAdd={(time) => setTimes([...new Set([...times, time])])}
+        />
+        <AddField
+          id="edit-text"
+          label={m.options.text}
+          placeholder={m.options.textPlaceholder}
+          onAdd={(text) => {
+            if (slots.length < LIMITS.slots)
+              setSlots([...slots, { id: newId(), date: '', time: '', text }]);
+          }}
+        />
+      </Panel>
+      {answers.length > 0 && (removed.length > 0 || added.length > 0) && (
+        <Warning title={t(m.edit.warning, { count: answers.length })}>
+          {[
+            { items: removed, text: m.edit.removed },
+            { items: added, text: m.edit.added },
+          ].map(
+            ({ items, text }) =>
+              items.length > 0 && (
+                <p key={text} className="text-note">
+                  <strong className="me-g2">{items.map(name).join(m.common.separator)}</strong>
+                  {text}
+                </p>
+              ),
+          )}
+        </Warning>
+      )}
+      <SaveRow
+        disabled={!slots.length || unchanged || saving}
+        onCancel={() => show('settings')}
+        onSave={async () => {
+          setSaving(true);
+          if (await change({ ...plan, slots })) show('result');
+          else setSaving(false);
+        }}
+      />
+    </>
+  );
+}
+export function EditDetails({ data, show, change }: EventProps) {
+  const { messages: m } = useI18n();
+  const { plan } = data;
+  const [value, setValue] = useState({
+    title: plan.title,
+    deadline: plan.deadline,
+    minutes: plan.minutes,
+    memo: plan.memo,
+  });
+  const [saving, setSaving] = useState(false);
+  return (
+    <>
+      <PageTitle event={plan.title} title={m.edit.details}>
+        {m.edit.lead}
+      </PageTitle>
+      <Panel>
+        <Field id="edit-title" label={m.create.name}>
+          <TextInput
+            id="edit-title"
+            strong
+            maxLength={LIMITS.title}
+            value={value.title}
+            onChange={({ target }) => setValue({ ...value, title: target.value })}
+          />
+        </Field>
+      </Panel>
+      <OptionFields value={value} onChange={(patch) => setValue({ ...value, ...patch })} />
+      <SaveRow
+        disabled={!value.title.trim() || saving}
+        onCancel={() => show('settings')}
+        onSave={async () => {
+          setSaving(true);
+          const next = { ...value, title: value.title.trim(), memo: value.memo.trim() };
+          if (await change({ ...plan, ...next })) show('settings');
+          else setSaving(false);
+        }}
+      />
+    </>
+  );
+}

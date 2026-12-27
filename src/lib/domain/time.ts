@@ -1,0 +1,121 @@
+import type { Plan, Slot } from './types';
+
+const pad = (value: number) => String(value).padStart(2, '0');
+export const deviceZone = () => new Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/** 時計の表示（zone の時間）を、世界で1つの時点に直す。夏時間の切り替わりも zone に従う */
+export function instant(date: string, time: string, zone: string): number {
+  const wanted = Date.parse(`${date}T${time || '00:00'}:00Z`);
+  const shown = (at: number) => {
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat('en-US', {
+        timeZone: zone,
+        hourCycle: 'h23',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+        .formatToParts(at)
+        .map(({ type, value }) => [type, value]),
+    );
+    return Date.parse(
+      `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:00Z`,
+    );
+  };
+  const first = wanted - (shown(wanted) - wanted);
+  return first - (shown(first) - wanted);
+}
+
+const dateIn = (at: number, zone: string): string =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(at);
+export const today = (zone = deviceZone()): string => dateIn(Date.now(), zone);
+
+export function addDays(date: string, days: number): string {
+  const next = new Date(`${date}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + days);
+  return next.toISOString().slice(0, 10);
+}
+/** 期限の日が終わる時点 */
+export const deadlineAt = (plan: Pick<Plan, 'deadline' | 'zone'>): number | null =>
+  plan.deadline ? instant(addDays(plan.deadline, 1), '', plan.zone) : null;
+
+/** 終わりの時刻（19:00 から 120分 → 21:00） */
+export function endTime(time: string, minutes: number): string {
+  const [hour, minute] = time.split(':').map(Number);
+  const total = (hour * 60 + minute + minutes) % 1440;
+  return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
+}
+
+/** その月の日付。先頭に、週の始まりに合わせた空きの数を付ける */
+export function monthDays(month: string, weekStart: number): { blanks: number; days: string[] } {
+  const [year, index] = month.split('-').map(Number);
+  const first = new Date(Date.UTC(year, index - 1, 1)).getUTCDay();
+  const count = new Date(Date.UTC(year, index, 0)).getUTCDate();
+  return {
+    blanks: (first - weekStart + 7) % 7,
+    days: Array.from({ length: count }, (_, day) => `${month}-${pad(day + 1)}`),
+  };
+}
+export function addMonths(month: string, count: number): string {
+  const [year, index] = month.split('-').map(Number);
+  return new Date(Date.UTC(year, index - 1 + count, 1)).toISOString().slice(0, 7);
+}
+
+const stamp = (at: number) => `${new Date(at).toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`;
+function range(plan: Plan, slot: Slot): { allDay: boolean; start: string; end: string } {
+  if (!slot.time) {
+    const compact = (date: string) => date.replaceAll('-', '');
+    return { allDay: true, start: compact(slot.date), end: compact(addDays(slot.date, 1)) };
+  }
+  const start = instant(slot.date, slot.time, plan.zone);
+  return { allDay: false, start: stamp(start), end: stamp(start + plan.minutes * 60_000) };
+}
+export function googleCalendarUrl(plan: Plan, slot: Slot): string {
+  const { start, end } = range(plan, slot);
+  return `https://calendar.google.com/calendar/render?${new URLSearchParams([
+    ['action', 'TEMPLATE'],
+    ['text', plan.title],
+    ['dates', `${start}/${end}`],
+    ['details', plan.memo],
+  ])}`;
+}
+/** iPhone や Outlook が開ける予定のファイル */
+export function calendarFile(plan: Plan, slot: Slot, id: string): string {
+  const { allDay, start, end } = range(plan, slot);
+  const type = allDay ? ';VALUE=DATE' : '';
+  const escape = (value: string) =>
+    value.replace(/[\\;,]/g, (char) => `\\${char}`).replace(/\r?\n/g, '\\n');
+  // 1行は75バイトまでと決まっているので、長い行は折り返す
+  const fold = (line: string) => {
+    const lines = [''];
+    let size = 0;
+    for (const char of line) {
+      const bytes = new TextEncoder().encode(char).length;
+      if (size + bytes > 73) {
+        lines.push('');
+        size = 0;
+      }
+      lines[lines.length - 1] += char;
+      size += bytes;
+    }
+    return lines.join('\r\n ');
+  };
+  return `${[
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//hidori//EN',
+    'BEGIN:VEVENT',
+    `UID:${id}@hidori`,
+    `DTSTAMP:${stamp(Date.now())}`,
+    `DTSTART${type}:${start}`,
+    `DTEND${type}:${end}`,
+    `SUMMARY:${escape(plan.title)}`,
+    `DESCRIPTION:${escape(plan.memo)}`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ]
+    .map(fold)
+    .join('\r\n')}\r\n`;
+}

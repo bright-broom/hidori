@@ -1,0 +1,149 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { CalendarPlus } from 'lucide-react';
+import { Column, LanguageButton, Loading, Shell } from '@/components/shell';
+import { BigDate } from '@/components/slots';
+import { Actions, Button, PageTitle, Panel, RowButton, SectionTitle } from '@/components/ui';
+import { useI18n } from '@/i18n/context';
+import { errorCode, loadSchedule } from '@/lib/api';
+import { today } from '@/lib/domain/time';
+import { forgetEvent, saveEvent, savedEvents, type SavedEvent } from '@/lib/store';
+
+export function ListScreen() {
+  const { messages: m, t, href, slot, day, from } = useI18n();
+  const router = useRouter();
+  const [events, setEvents] = useState<SavedEvent[] | null>(null);
+  const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    const saved = savedEvents();
+    setEvents(saved);
+    let active = true;
+    // 前に開いてからの変化を取り込む。並びは変えない
+    void Promise.all(
+      saved.slice(0, 20).map(async (event) => {
+        try {
+          const { plan, answers } = await loadSchedule(event);
+          const decided = plan.slots.find(({ id }) => id === plan.decided);
+          const { title, deadline } = plan;
+          const next = { ...event, title, deadline, decided, count: answers.length };
+          saveEvent(event.id, next);
+          if (active)
+            setEvents((all) => all?.map((item) => (item.id === event.id ? next : item)) ?? null);
+        } catch (error) {
+          if (active && errorCode(error) === 'notFound')
+            setGone((ids) => new Set([...ids, event.id]));
+        }
+      }),
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+  if (!events)
+    return (
+      <Shell menu={false}>
+        <Loading />
+      </Shell>
+    );
+  const link = (event: SavedEvent) => window.location.assign(href(`/e/${event.id}#${event.key}`));
+  const [next] = events
+    .filter(({ id, decided }) => decided?.date && decided.date >= today() && !gone.has(id))
+    .toSorted((a, b) =>
+      `${a.decided!.date}${a.decided!.time}`.localeCompare(`${b.decided!.date}${b.decided!.time}`),
+    );
+  const status = ({ decided, admin, count, deadline }: SavedEvent) => {
+    if (decided) return t(m.list.decided, { slot: slot(decided) });
+    if (!admin) return m.list.pending;
+    return [
+      count ? t(m.list.status, { count }) : m.list.waiting,
+      ...(deadline ? [t(m.list.until, { day: day(deadline) })] : []),
+    ].join(m.common.separator);
+  };
+  const group = (title: string, items: SavedEvent[]) =>
+    items.length > 0 && (
+      <Panel className="flex flex-col gap-g1">
+        <SectionTitle title={title} />
+        <ul>
+          {items.map((event) => (
+            <li key={event.id}>
+              {gone.has(event.id) ? (
+                <div className="flex items-center justify-between gap-g3 py-2">
+                  <span className="min-w-0 text-note text-muted">
+                    <span className="block text-base wrap-anywhere">{event.title}</span>
+                    {m.list.gone}
+                  </span>
+                  <Button
+                    variant="soft"
+                    size="sm"
+                    onClick={() => {
+                      forgetEvent(event.id);
+                      setEvents(events.filter(({ id }) => id !== event.id));
+                    }}
+                  >
+                    {m.list.forget}
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <RowButton title={event.title} onClick={() => link(event)} />
+                  <p className="-mt-3 pb-g2 text-note text-muted">{status(event)}</p>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      </Panel>
+    );
+  return (
+    <Shell menu={false}>
+      <Column>
+        <PageTitle title={m.list.title}>{m.list.lead}</PageTitle>
+        {next?.decided && (
+          <Panel tone="accent">
+            <p>{m.list.next}</p>
+            <BigDate slot={next.decided} size="hero" />
+            <div className="mt-g4 flex items-baseline justify-between gap-g3">
+              <strong className="min-w-0 text-head font-extrabold wrap-anywhere">
+                {next.title}
+              </strong>
+              <span className="shrink-0 text-note">{from(next.decided.time)}</span>
+            </div>
+          </Panel>
+        )}
+        {!events.length && (
+          <Panel tone="accent" className="flex flex-col gap-g2">
+            <h2 className="text-head font-extrabold">{m.list.empty}</h2>
+            <p className="text-note">{m.list.emptyText}</p>
+          </Panel>
+        )}
+        {group(
+          m.list.organizing,
+          events.filter(({ admin }) => admin),
+        )}
+        {group(
+          m.list.answered,
+          events.filter(({ admin }) => !admin),
+        )}
+        <Actions>
+          <Button size="lg" onClick={() => router.push(href('/'))}>
+            <CalendarPlus className="size-[1.125rem]" aria-hidden="true" />
+            {m.list.create}
+          </Button>
+        </Actions>
+        <p className="text-note text-muted">{m.list.note}</p>
+        <div className="flex items-center justify-end gap-g4">
+          <Button
+            variant="quiet"
+            size="sm"
+            className="px-0"
+            onClick={() => router.push(href('/privacy'))}
+          >
+            {m.site.privacy}
+          </Button>
+          <LanguageButton />
+        </div>
+      </Column>
+    </Shell>
+  );
+}
