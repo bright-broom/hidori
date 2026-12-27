@@ -31,7 +31,8 @@
   "env": {
     "preview": {
       "name": "hidori-preview",
-      "workers_dev": true,
+      "routes": [{ "pattern": "hidori.brightbroom.dpdns.org", "custom_domain": true }],
+      "workers_dev": false,
       "preview_urls": false,
       "d1_databases": [
         {
