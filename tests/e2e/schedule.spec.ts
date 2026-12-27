@@ -150,10 +150,13 @@ test('people edit only their own answer, and the organizer can mark who must att
     'aria-pressed',
     'true',
   );
-  await page.waitForLoadState('networkidle');
-  await page.goto(link);
+  // 付けた直後に画面を離れても、残っている
   await page.reload();
-  await expect(page.getByText('外せない人', { exact: true })).toBeVisible();
+  await expect(async () => {
+    await page.goto(link);
+    await page.reload();
+    await expect(page.getByText('外せない人', { exact: true })).toBeVisible({ timeout: 2000 });
+  }).toPass();
   await guest.goto(link);
   await expect(guest.getByText('みんなの回答').first()).toBeVisible();
   await expect(guest.getByText('外せない人')).toHaveCount(0);

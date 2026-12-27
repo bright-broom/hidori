@@ -42,6 +42,8 @@ async function request<T>(
         ...(token ? { 'x-token': token } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
+      // ★を付けてすぐ画面を閉じても、保存を最後まで送る
+      keepalive: path.endsWith('/private'),
       signal: AbortSignal.timeout(15_000),
     });
   } catch {

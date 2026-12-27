@@ -198,9 +198,10 @@ async function api(request: Request, env: Env, path: string[]): Promise<Response
   throw new ApiError(405, 'invalid');
 }
 
+const EVENT_PAGE = /^(\/[A-Za-z-]+)?\/e\/[^/]+\/?$/;
 /** /e/<id> と /en/e/<id> に、書き出し済みの e.html を返す */
 async function eventPage(env: Env, url: URL): Promise<Response> {
-  const [, locale = ''] = url.pathname.match(/^(\/[A-Za-z-]+)?\/e\/[^/]+\/?$/) ?? [];
+  const [, locale = ''] = url.pathname.match(EVENT_PAGE) ?? [];
   const page = await env.ASSETS.fetch(new Request(new URL(`${locale}/e`, url)));
   const response = new Response(page.body, page);
   response.headers.set('cache-control', 'no-store');
@@ -212,7 +213,13 @@ async function eventPage(env: Env, url: URL): Promise<Response> {
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
-    if (!url.pathname.startsWith('/api/')) return eventPage(env, url);
+    // http では端末の暗号化が使えない。手元で動かすときだけは http のままにする
+    if (url.protocol === 'http:' && url.hostname !== '127.0.0.1' && url.hostname !== 'localhost') {
+      url.protocol = 'https:';
+      return Response.redirect(url.href, 308);
+    }
+    if (EVENT_PAGE.test(url.pathname)) return eventPage(env, url);
+    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     try {
       return await api(request, env, url.pathname.slice(5).split('/'));
     } catch (error) {
