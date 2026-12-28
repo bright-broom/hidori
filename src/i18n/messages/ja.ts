@@ -174,6 +174,7 @@ export const ja = {
     calendar: 'カレンダーに入れる',
     google: 'Google',
     apple: 'iPhone',
+    device: 'この端末',
     tell: 'みんなに知らせる',
     copy: '連絡文をコピー',
     memo: '幹事からのメモ',

@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["4B3XTBAKXR.app.hidori"],
+        "components": [
+          { "/": "/e/*", "comment": "日程のリンク" },
+          { "/": "/*/e/*", "comment": "ほかの言語の日程のリンク" }
+        ]
+      }
+    ]
+  }
+}

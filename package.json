@@ -14,9 +14,19 @@
     "check:unused": "knip",
     "format": "prettier --write .",
     "images": "tsx scripts/render-images.mts",
-    "release": "pnpm check && wrangler d1 migrations apply hidori-preview --env preview --remote && wrangler deploy --env preview"
+    "release": "pnpm check && wrangler d1 migrations apply hidori-preview --env preview --remote && wrangler deploy --env preview",
+    "app:sync": "APP_BUILD=1 pnpm build && rm -rf app-web && mv out app-web && cap sync"
   },
   "dependencies": {
+    "@capacitor/android": "7.6.11",
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/core": "7.6.11",
+    "@capacitor/haptics": "^7.0.5",
+    "@capacitor/ios": "7.6.11",
+    "@capacitor/keyboard": "^7.0.6",
+    "@capacitor/preferences": "^7.0.4",
+    "@capacitor/share": "^7.0.4",
+    "@capacitor/status-bar": "^7.0.6",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.62.0",
@@ -30,6 +40,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
+    "@capacitor/cli": "7.6.11",
     "@cloudflare/workers-types": "^5.20261223.1",
     "@eslint/eslintrc": "^3.3.7",
     "@playwright/test": "1.63.0",

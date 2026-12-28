@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- src/design/theme.ts と同じ色 -->
+    <color name="ic_launcher_background">#2C2410</color>
+    <color name="accent">#FFCE2E</color>
+    <color name="canvas">#FFF7DE</color>
+</resources>

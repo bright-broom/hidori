@@ -175,6 +175,7 @@ export const en: Messages = {
     calendar: 'Add to calendar',
     google: 'Google',
     apple: 'iPhone',
+    device: 'This device',
     tell: 'Tell everyone',
     copy: 'Copy message',
     memo: 'Note from the organizer',

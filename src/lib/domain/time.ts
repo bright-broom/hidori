@@ -81,6 +81,20 @@ export function googleCalendarUrl(plan: Plan, slot: Slot): string {
     ['details', plan.memo],
   ])}`;
 }
+/** アプリから端末のカレンダーに渡す予定。start がないときは終日 */
+export type CalendarEvent = {
+  readonly title: string;
+  readonly notes: string;
+  readonly date: string;
+  readonly start?: number;
+  readonly end?: number;
+};
+export function calendarEvent(plan: Plan, slot: Slot): CalendarEvent {
+  const event = { title: plan.title, notes: plan.memo, date: slot.date };
+  if (!slot.time) return event;
+  const start = instant(slot.date, slot.time, plan.zone);
+  return { ...event, start, end: start + plan.minutes * 60_000 };
+}
 /** iPhone や Outlook が開ける予定のファイル */
 export function calendarFile(plan: Plan, slot: Slot, id: string): string {
   const { allDay, start, end } = range(plan, slot);

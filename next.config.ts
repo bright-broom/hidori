@@ -5,6 +5,8 @@ import type { NextConfig } from 'next';
  */
 const nextConfig: NextConfig = {
   output: 'export',
+  // アプリの中では、フォルダごとの index.html を直接開く
+  trailingSlash: process.env.APP_BUILD === '1',
   poweredByHeader: false,
   // 言語ごとに html を分けるため、共通の枠がない。404 のページだけは自分で枠を持つ
   experimental: { globalNotFound: true },

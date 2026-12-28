@@ -1,5 +1,11 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["scripts/*.{mjs,mts}"],
-  "ignoreDependencies": ["eslint-config-next"],
+  "entry": ["scripts/*.{mjs,mts}", "public/sw.js"],
+  // Capacitor は、ios/ と android/ から使う
+  "ignoreDependencies": [
+    "eslint-config-next",
+    "@capacitor/android",
+    "@capacitor/ios",
+    "@capacitor/keyboard",
+  ],
 }

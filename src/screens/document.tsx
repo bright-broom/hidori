@@ -2,11 +2,12 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
 import { ConfirmProvider } from '@/components/ui/confirm';
+import { Startup } from '@/components/startup';
 import { Toaster } from '@/components/ui/sonner';
 import { palette, themeVariables } from '@/design/theme';
 import { loadI18n, loadMessages } from '@/i18n';
 import { I18nProvider } from '@/i18n/context';
-import { defaultLocale, isLocale, locales, type Locale } from '@/i18n/locales';
+import { defaultLocale, isLocale, localizePath, locales, type Locale } from '@/i18n/locales';
 import { aboutText } from '@/i18n/about';
 import { AboutScreen } from './about';
 import { languageUrls, PUBLIC_PAGES, SITE } from '@/lib/site';
@@ -58,6 +59,7 @@ export function RootDocument({
         <I18nProvider locale={locale} messages={loadMessages(locale)}>
           <ConfirmProvider>{children}</ConfirmProvider>
           <Toaster />
+          <Startup />
         </I18nProvider>
       </body>
     </html>
@@ -90,6 +92,7 @@ function definePage(
         metadataBase: SITE,
         // Google Search Console の持ち主の確認。消すと登録が外れる
         verification: { google: '-BsVAj1c7s_CzPVSeFlYq6ZfjOw51-QXrcsmKOFCt1w' },
+        manifest: localizePath('/manifest.webmanifest', locale),
         icons: { icon: '/icon.svg', apple: '/apple-touch-icon.png' },
         openGraph: {
           title,

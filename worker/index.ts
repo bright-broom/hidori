@@ -229,6 +229,20 @@ async function api(request: Request, env: Env, path: string[]): Promise<Response
   throw new ApiError(405, 'invalid');
 }
 
+/** アプリの中の画面から API を呼べるようにする。鍵は Cookie でなくヘッダーで届くので、ほかのサイトには影響しない */
+const APPS = ['capacitor://localhost', 'https://localhost'];
+function forApp(request: Request, response: Response): Response {
+  const origin = request.headers.get('origin') ?? '';
+  if (!APPS.includes(origin)) return response;
+  const { headers } = response;
+  headers.set('access-control-allow-origin', origin);
+  headers.set('access-control-allow-methods', 'GET, POST, PUT, DELETE');
+  headers.set('access-control-allow-headers', 'content-type, x-token');
+  headers.set('access-control-max-age', '86400');
+  headers.set('vary', 'origin');
+  return response;
+}
+
 const EVENT_PAGE = /^(\/[A-Za-z-]+)?\/e\/[^/]+\/?$/;
 /** /e/<id> と /en/e/<id> に、書き出し済みの e.html を返す */
 async function eventPage(env: Env, url: URL): Promise<Response> {
@@ -251,12 +265,14 @@ export default {
     }
     if (EVENT_PAGE.test(url.pathname)) return eventPage(env, url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    if (request.method === 'OPTIONS') return forApp(request, new Response(null, { status: 204 }));
     try {
-      return await api(request, env, url.pathname.slice(5).split('/'));
+      return forApp(request, await api(request, env, url.pathname.slice(5).split('/')));
     } catch (error) {
-      if (error instanceof ApiError) return json({ code: error.code }, error.status);
+      if (error instanceof ApiError)
+        return forApp(request, json({ code: error.code }, error.status));
       console.error(error);
-      return json({ code: 'server' }, 500);
+      return forApp(request, json({ code: 'server' }, 500));
     }
   },
   async scheduled(_controller, env) {

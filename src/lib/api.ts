@@ -1,3 +1,4 @@
+import { isApp, publicOrigin } from './platform';
 import { adminSecret, open, seal } from './crypto';
 import { readAnswer, readPlan } from './domain/plan';
 import { deadlineAt } from './domain/time';
@@ -40,7 +41,7 @@ async function request<T>(
 ): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`/api/events/${path}`, {
+    response = await fetch(`${isApp() ? publicOrigin() : ''}/api/events/${path}`, {
       method,
       headers: {
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),

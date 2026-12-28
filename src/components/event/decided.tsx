@@ -1,12 +1,14 @@
 'use client';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { CalendarPlus, Link2 } from 'lucide-react';
 import { Column, Footer, SendLabel, Split, useCopy, useSend } from '@/components/shell';
 import { BigDate, useTimes } from '@/components/slots';
 import { Actions, Button, PageTitle, Panel, SectionTitle, Sheet } from '@/components/ui';
 import { useConfirm } from '@/components/ui/confirm';
 import { useI18n } from '@/i18n/context';
-import { calendarFile, endTime, googleCalendarUrl } from '@/lib/domain/time';
+import { calendarEvent, calendarFile, endTime, googleCalendarUrl } from '@/lib/domain/time';
+import { addToCalendar, isApp, publicOrigin } from '@/lib/platform';
 import { Attendance } from './people';
 import type { EventProps } from './types';
 
@@ -32,6 +34,10 @@ export function DecidedView({ id, data, show, change }: EventProps) {
     .filter(Boolean)
     .join('\n');
   function download() {
+    if (isApp()) {
+      addToCalendar(calendarEvent(plan, slot!)).catch(() => toast.error(m.errors.server));
+      return;
+    }
     const url = URL.createObjectURL(
       new Blob([calendarFile(plan, slot!, id)], { type: 'text/calendar;charset=utf-8' }),
     );
@@ -72,7 +78,7 @@ export function DecidedView({ id, data, show, change }: EventProps) {
             </Button>
             <Button variant="paper" onClick={download}>
               <CalendarPlus className="size-[1.125rem]" aria-hidden="true" />
-              {m.decided.apple}
+              {isApp() ? m.decided.device : m.decided.apple}
             </Button>
           </Actions>
         </div>
@@ -83,7 +89,11 @@ export function DecidedView({ id, data, show, change }: EventProps) {
     <Sheet open={help} onClose={() => setHelp(false)} title={m.decided.helpTitle}>
       <p>{m.decided.helpText}</p>
       <Actions>
-        <Button onClick={() => void copy(window.location.href)}>
+        <Button
+          onClick={() =>
+            void copy(`${publicOrigin()}${window.location.pathname}${window.location.hash}`)
+          }
+        >
           <Link2 className="size-[1.125rem]" aria-hidden="true" />
           {m.decided.helpCopy}
         </Button>
@@ -139,7 +149,7 @@ export function DecidedView({ id, data, show, change }: EventProps) {
               <Button
                 onClick={() =>
                   void send(
-                    `${text}\n${window.location.origin}${window.location.pathname}${window.location.hash}`,
+                    `${text}\n${publicOrigin()}${window.location.pathname}${window.location.hash}`,
                   )
                 }
               >

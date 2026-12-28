@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { Actions, Button, Sheet, Tap } from '@/components/ui';
 import { useI18n } from '@/i18n/context';
 import { localizePath, locales, splitLocale } from '@/i18n/locales';
+import { canShare, rememberLanguage, shareText } from '@/lib/platform';
 import { cn } from '@/lib/utils';
 
 export function Shell({ children, menu = true }: { children: ReactNode; menu?: boolean }) {
@@ -209,6 +210,7 @@ function LanguageButton() {
               onClick={() => {
                 // html の lang ごと替えるため、読み込み直す。# より後ろの鍵は残す
                 const url = new URL(window.location.href);
+                rememberLanguage(code);
                 url.pathname = localizePath(splitLocale(path).path, code);
                 window.location.assign(url);
               }}
@@ -251,17 +253,10 @@ export function Footer({ about = true }: { about?: boolean }) {
 }
 
 /** スマホでは共有の画面を開いて、LINE などへ直接送る。使えなければコピーする */
-const canShare = () => 'share' in navigator && window.matchMedia('(pointer: coarse)').matches;
 export function useSend() {
   const copy = useCopy();
   return async (text: string) => {
-    if (!canShare()) return copy(text);
-    try {
-      // text と url を分けると、片方しか受け取らないアプリがある。リンクが落ちないように1つにする
-      await navigator.share({ text });
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) await copy(text);
-    }
+    if (!canShare() || (await shareText(text)) === 'failed') await copy(text);
   };
 }
 /** 押したときに起きることに合わせて、「送る」か「…をコピー」を出す */

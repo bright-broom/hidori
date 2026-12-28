@@ -25,6 +25,8 @@ export default defineConfig({
     baseURL: external ?? 'http://127.0.0.1:3200',
     locale: 'ja-JP',
     timezoneId: 'Asia/Tokyo',
+    // オフライン対応を通すと、通信の失敗を試すテストが効かないことがある。app.spec.ts だけで使う
+    serviceWorkers: 'block',
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },

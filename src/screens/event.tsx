@@ -25,6 +25,7 @@ import {
 import { newId, newSecret } from '@/lib/crypto';
 import { unanswered } from '@/lib/domain/plan';
 import type { AnswerInput, Plan } from '@/lib/domain/types';
+import { publicOrigin, tick } from '@/lib/platform';
 import { forgetEvent, saveEvent, savedEvent, type SavedEvent } from '@/lib/store';
 
 const REFRESH = 30_000;
@@ -173,6 +174,7 @@ export function EventScreen() {
       setAccess(event);
       await saveAnswer(event, own.id, own.token, input);
     }
+    void tick();
     await refresh(savedEvent(access!.id) ?? access!).catch(() => undefined);
     show(admin ? (other ? 'people' : 'result') : 'sent');
   }
@@ -217,7 +219,7 @@ export function EventScreen() {
           <SettingsView
             {...props}
             adminLink={() =>
-              `${window.location.origin}${href(`/e/${access.id}`)}#${access.key}.${access.admin}`
+              `${publicOrigin()}${href(`/e/${access.id}`)}#${access.key}.${access.admin}`
             }
             onDelete={async () => {
               try {
@@ -284,7 +286,7 @@ function Broken({ failure, onRetry }: { failure: Failure; onRetry: () => void })
         </Column>
       </Shell>
     );
-  const address = `${window.location.host}/…${window.location.pathname.slice(-8)}`;
+  const address = `${new URL(publicOrigin()).host}/…${window.location.pathname.slice(-8)}`;
   return (
     <Shell>
       <Column>

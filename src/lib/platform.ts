@@ -1,0 +1,123 @@
+import { defaultLocale, isLocale, localizePath, splitLocale } from '@/i18n/locales';
+import type { CalendarEvent } from './domain/time';
+import { SITE } from './site';
+
+/*
+ * iPhone・Android のアプリとして動くときだけの違いをまとめる。
+ * プラグインはアプリの中でだけ読み込み、Web で開く人には余分な JS を送らない。
+ */
+type Bridge = { isNativePlatform?: () => boolean; getPlatform?: () => string };
+const bridge = () =>
+  typeof window === 'undefined' ? undefined : (window as Window & { Capacitor?: Bridge }).Capacitor;
+export const isApp = (): boolean => !!bridge()?.isNativePlatform?.();
+/** 人に送るリンクと API の宛先。アプリの中の URL は、ほかの人には開けない */
+export const publicOrigin = (): string => (isApp() ? SITE.origin : window.location.origin);
+
+/** 触れて分かる合図。鳴らせなくても操作には影響しない */
+export async function tick(): Promise<void> {
+  if (!isApp()) return;
+  try {
+    const { Haptics, NotificationType } = await import('@capacitor/haptics');
+    await Haptics.notification({ type: NotificationType.Success });
+  } catch {
+    /* 合図のない端末 */
+  }
+}
+/** 共有の画面を開く。'closed' は、送らずに閉じたとき */
+export async function shareText(text: string): Promise<'done' | 'closed' | 'failed'> {
+  try {
+    if (isApp()) {
+      const { Share } = await import('@capacitor/share');
+      await Share.share({ text });
+    } else {
+      // text と url を分けると、片方しか受け取らないアプリがある。リンクが落ちないように1つにする
+      await navigator.share({ text });
+    }
+    return 'done';
+  } catch (error) {
+    const { name = '', message = '' } = error as Error;
+    return name === 'AbortError' || /cancel/i.test(message) ? 'closed' : 'failed';
+  }
+}
+export const canShare = (): boolean =>
+  isApp() || ('share' in navigator && window.matchMedia('(pointer: coarse)').matches);
+
+/** 端末の「予定を追加」の画面を、内容を入れた状態で開く（ios/ と android/ の CalendarPlugin） */
+export async function addToCalendar(event: CalendarEvent): Promise<void> {
+  const { registerPlugin } = await import('@capacitor/core');
+  await registerPlugin<{ add: (event: CalendarEvent) => Promise<void> }>('Calendar').add(event);
+}
+
+/*
+ * 端末が WebView の保存を消しても開けるように、日程の一覧と鍵を OS の設定領域にも写す。
+ */
+export function mirror(name: string, value: string | null): void {
+  if (!isApp()) return;
+  void import('@capacitor/preferences')
+    .then(({ Preferences: store }) =>
+      value === null ? store.remove({ key: name }) : store.set({ key: name, value }),
+    )
+    .catch(() => undefined);
+}
+async function restore(): Promise<boolean> {
+  const { Preferences } = await import('@capacitor/preferences');
+  const { keys } = await Preferences.keys();
+  const lost = keys.filter((key) => key.startsWith('hidori:') && !window.localStorage.getItem(key));
+  for (const key of lost) {
+    const { value } = await Preferences.get({ key });
+    if (value) window.localStorage.setItem(key, value);
+  }
+  return lost.length > 0;
+}
+
+const LANGUAGE = 'hidori:language';
+/** アプリで選んだ言語を覚える。Web では URL が言語を決めるので使わない */
+export const rememberLanguage = (code: string): void => {
+  if (!isApp()) return;
+  window.localStorage.setItem(LANGUAGE, code);
+  mirror(LANGUAGE, code);
+};
+function preferredLanguage() {
+  const saved = window.localStorage.getItem(LANGUAGE) ?? '';
+  if (isLocale(saved)) return saved;
+  const device = navigator.language.split('-')[0];
+  return isLocale(device) ? device : 'en';
+}
+
+/** 届いたリンクを、アプリの中の同じ画面の場所に直す。よそのリンクなら空 */
+function insideApp(link: string): string {
+  if (!URL.canParse(link)) return '';
+  const { host, pathname, search, hash } = new URL(link);
+  return host === SITE.host ? `${pathname}${search}${hash}` : '';
+}
+function go(place: string): void {
+  const { pathname, search, hash } = window.location;
+  if (!place || place === `${pathname}${search}${hash}`) return;
+  const samePage = place.split('#')[0] === `${pathname}${search}`;
+  window.location.assign(place);
+  // # だけの違いでは読み込み直されない
+  if (samePage) window.location.reload();
+}
+/** アプリの起動時に一度だけ行うことと、開いている間に届くリンクの受け取り */
+export async function startApp(): Promise<void> {
+  if (!isApp()) return;
+  const [{ App }, { StatusBar, Style }] = await Promise.all([
+    import('@capacitor/app'),
+    import('@capacitor/status-bar'),
+  ]);
+  void StatusBar.setStyle({ style: Style.Light }).catch(() => undefined);
+  await App.addListener('appUrlOpen', ({ url }) => go(insideApp(url)));
+  // Android の「戻る」。前の画面がなければ、アプリを閉じずに裏へ回す
+  await App.addListener('backButton', ({ canGoBack }) =>
+    canGoBack ? window.history.back() : void App.minimizeApp(),
+  );
+  if (window.sessionStorage.getItem('hidori:started')) return;
+  window.sessionStorage.setItem('hidori:started', '1');
+  const restored = await restore().catch(() => false);
+  const launch = insideApp((await App.getLaunchUrl())?.url ?? '');
+  const language = preferredLanguage();
+  const { locale, path } = splitLocale(window.location.pathname);
+  if (launch) go(launch);
+  else if (locale !== language && locale === defaultLocale) go(localizePath(path, language));
+  else if (restored) window.location.reload();
+}

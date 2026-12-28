@@ -66,3 +66,25 @@ test('the contact address can be found from the introduction', async ({ page }) 
   await expect(mail).toHaveAttribute('href', /^mailto:.+@.+$/);
   await inspect(page, 'privacy');
 });
+
+test('the site can be installed as an app', async ({ request }) => {
+  for (const [page, path, start] of [
+    ['/', '/manifest.webmanifest', '/'],
+    ['/en', '/en/manifest.webmanifest', '/en'],
+  ]) {
+    expect(await (await request.get(page)).text()).toContain(`rel="manifest" href="${path}"`);
+    const manifest = await (await request.get(path)).json();
+    expect([manifest.name, manifest.start_url, manifest.display]).toEqual([
+      'hidori',
+      start,
+      'standalone',
+    ]);
+    for (const { src } of manifest.icons) {
+      const icon = await request.get(src);
+      expect([icon.status(), icon.headers()['content-type']]).toEqual([200, 'image/png']);
+    }
+  }
+  const links = await request.get('/.well-known/apple-app-site-association');
+  expect(links.headers()['content-type']).toContain('application/json');
+  expect((await links.json()).applinks.details[0].appIDs).toEqual(['4B3XTBAKXR.app.hidori']);
+});

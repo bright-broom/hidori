@@ -2,7 +2,7 @@
  * リンクの画像（og-*.png）とホーム画面のアイコンを作る。文や色を変えたら動かし直す。
  *   CHROME_PATH=… pnpm images
  */
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 import { palette } from '../src/design/theme';
 import { en } from '../src/i18n/messages/en';
@@ -48,4 +48,28 @@ await page.setContent(
   `${style}<style>svg { width: 180px; height: 180px; display: block }</style>${icon.replace(' rx="9"', '')}`,
 );
 await page.screenshot({ path: 'public/apple-touch-icon.png' });
+// Web アプリ（manifest）・iOS・Android のアイコン。maskable は端末が丸く切り抜くので、印を小さくする
+const square = icon.replace(' rx="9"', '');
+const inset = (scale: number) =>
+  icon.replace(
+    /<g transform="translate\(6 6\) scale\([\d.]+\)"/,
+    `<g transform="translate(${17 - 12 * scale} ${17 - 12 * scale}) scale(${scale})"`,
+  );
+const targets: [string, string, number][] = [
+  ['public/icons/any-192.png', icon, 192],
+  ['public/icons/any-512.png', icon, 512],
+  ['public/icons/maskable-192.png', inset(0.7).replace(' rx="9"', ''), 192],
+  ['public/icons/maskable-512.png', inset(0.7).replace(' rx="9"', ''), 512],
+  ['artifacts/icon-1024.png', square, 1024],
+  ['artifacts/mark-480.png', icon, 480],
+];
+await mkdir('public/icons', { recursive: true });
+await mkdir('artifacts', { recursive: true });
+for (const [path, svg, size] of targets) {
+  await page.setViewportSize({ width: size, height: size });
+  await page.setContent(
+    `<style>* { margin: 0 } svg { width: ${size}px; height: ${size}px; display: block }</style>${svg}`,
+  );
+  await page.screenshot({ path, omitBackground: true });
+}
 await browser.close();

@@ -1,4 +1,5 @@
 import type { AnswerInput, Slot } from './domain/types';
+import { mirror } from './platform';
 
 /*
  * この端末に残すもの：開いた日程、書き換えるための鍵、入力途中の内容。
@@ -42,6 +43,7 @@ function read<T>(name: string): T | null {
 function write(name: string, value: unknown): void {
   const text = JSON.stringify(value);
   memory.set(name, text);
+  mirror(PREFIX + name, text);
   try {
     window.localStorage.setItem(PREFIX + name, text);
   } catch {
@@ -50,6 +52,7 @@ function write(name: string, value: unknown): void {
 }
 function remove(name: string): void {
   memory.delete(name);
+  mirror(PREFIX + name, null);
   try {
     window.localStorage.removeItem(PREFIX + name);
   } catch {

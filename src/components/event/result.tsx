@@ -19,6 +19,7 @@ import { useConfirm } from '@/components/ui/confirm';
 import { useI18n } from '@/i18n/context';
 import { tally, ties, type Tally } from '@/lib/domain/plan';
 import type { Answer, Mark, Slot } from '@/lib/domain/types';
+import { publicOrigin, tick } from '@/lib/platform';
 import { cn } from '@/lib/utils';
 import { PeopleCard } from './people';
 import type { EventProps } from './types';
@@ -28,7 +29,7 @@ const CROWDED = 8;
 
 function useInvitation({ id, data }: Pick<EventProps, 'id' | 'data'>) {
   const { messages: m, t, href, fullDay } = useI18n();
-  const link = () => `${window.location.origin}${href(`/e/${id}`)}${window.location.hash}`;
+  const link = () => `${publicOrigin()}${href(`/e/${id}`)}${window.location.hash}`;
   const text = [
     t(m.send.text, { title: data.plan.title }),
     ...(data.plan.deadline ? [t(m.send.textUntil, { day: fullDay(data.plan.deadline) })] : []),
@@ -217,7 +218,10 @@ export function ResultView(
         </div>
       ),
     });
-    if (accepted && (await change({ ...plan, decided: slot.id }))) show('decided');
+    if (accepted && (await change({ ...plan, decided: slot.id }))) {
+      void tick();
+      show('decided');
+    }
   }
   const hero = (
     <Panel tone="accent" className="flex flex-col justify-between gap-g3 lg:p-g5">
