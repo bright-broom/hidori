@@ -26,6 +26,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          # Maven Central が混雑で断ることがあるので、取れた部品を使い回す
+          cache: gradle
       - run: pnpm app:sync
       - run: ./gradlew --no-daemon assembleDebug bundleRelease lintDebug
         working-directory: android
