@@ -13,8 +13,8 @@ import { ja } from '../src/i18n/messages/ja';
 const colors = { ground: palette.accent, ink: palette.main };
 const icon = iconSvg({ ...colors, radius: 22 });
 const square = iconSvg(colors);
-// 柚子色の面に載せるときは、地と印の色を入れ替える
-const onAccent = iconSvg({ ground: palette.main, ink: palette.accent, radius: 22 });
+// 柚子色の面には、印だけをそのまま置く。色を入れ替えた版は作らない
+const onAccent = iconSvg({ ...colors, scale: 1.5 });
 await writeFile('public/icon.svg', `${icon}\n`);
 const font = (await readFile('src/design/fonts/red-hat-display-latin.woff2')).toString('base64');
 const style = `<style>
@@ -72,4 +72,20 @@ for (const [path, svg, size] of targets) {
   // App Store は透明を含むアイコンを受け付けないので、角まで塗るものは透明にしない
   await page.screenshot({ path, omitBackground: svg === icon });
 }
+// SVG を読まない相手が取りに来る favicon.ico。PNG を1枚入れるだけの入れ物で包む
+await page.setViewportSize({ width: 48, height: 48 });
+await page.setContent(
+  `<style>* { margin: 0 } svg { width: 48px; height: 48px; display: block }</style>${icon}`,
+);
+const png = await page.screenshot({ omitBackground: true });
+const head = Buffer.alloc(22);
+head.writeUInt16LE(1, 2);
+head.writeUInt16LE(1, 4);
+head.writeUInt8(48, 6);
+head.writeUInt8(48, 7);
+head.writeUInt16LE(1, 10);
+head.writeUInt16LE(32, 12);
+head.writeUInt32LE(png.length, 14);
+head.writeUInt32LE(head.length, 18);
+await writeFile('public/favicon.ico', Buffer.concat([head, png]));
 await browser.close();

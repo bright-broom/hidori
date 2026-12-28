@@ -1,3 +1,5 @@
+<img src="public/icon.svg" width="89" alt="">
+
 # hidori
 
 候補の日を送って、みんなの都合を集め、集まる日を決める Web アプリ。<https://hidori.brightbroom.dpdns.org>
