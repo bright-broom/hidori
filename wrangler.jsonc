@@ -20,9 +20,9 @@
       "migrations_dir": "migrations",
     },
   ],
-  // 書き込みは、1つの IP アドレスから毎分 120 回まで
+  // 手元とテスト用の上限。通しテストは1台から続けて書き込むので、当たらない大きさにする。公開先は env.preview
   "ratelimits": [
-    { "name": "LIMITER", "namespace_id": "2701", "simple": { "limit": 120, "period": 60 } },
+    { "name": "LIMITER", "namespace_id": "2701", "simple": { "limit": 10000, "period": 60 } },
   ],
   // 毎日 3:00（日本時間）に、1年間更新のない日程を消す
   "triggers": { "crons": ["0 18 * * *"] },
@@ -41,6 +41,7 @@
           "migrations_dir": "migrations",
         },
       ],
+      // 書き込みは、1つの IP アドレスから毎分 120 回まで
       "ratelimits": [
         { "name": "LIMITER", "namespace_id": "2702", "simple": { "limit": 120, "period": 60 } },
       ],
