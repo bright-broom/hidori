@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { CalendarPlus, Link2 } from 'lucide-react';
+import { DateCard } from '@/components/brand';
 import { Column, Footer, SendLabel, Split, useCopy, useSend } from '@/components/shell';
 import { BigDate, useTimes } from '@/components/slots';
 import { Actions, Button, PageTitle, Panel, SectionTitle, Sheet } from '@/components/ui';
@@ -50,40 +51,43 @@ export function DecidedView({ id, data, show, change }: EventProps) {
     if (IN_APP.test(navigator.userAgent)) setHelp(true);
   }
   const hero = (
-    <Panel
-      tone="accent"
-      className="flex flex-col gap-g4 lg:flex-row lg:items-end lg:justify-between lg:p-g5"
+    <DateCard
+      decided
+      footer={
+        <div className="flex flex-wrap items-end justify-between gap-g3">
+          <div>
+            {slot.date && (
+              <p className="text-head font-extrabold">
+                {slot.time ? `${slot.time} – ${endTime(slot.time, plan.minutes)}` : m.common.allDay}
+              </p>
+            )}
+            {times.local(slot) && <p className="text-note">{times.local(slot)}</p>}
+          </div>
+          {slot.date && (
+            <div className="ms-auto flex flex-col items-end gap-g2">
+              <span className="text-note">{m.decided.calendar}</span>
+              <Actions>
+                <Button asChild variant="paper">
+                  <a href={googleCalendarUrl(plan, slot)} target="_blank" rel="noopener noreferrer">
+                    <CalendarPlus className="size-[1.125rem]" aria-hidden="true" />
+                    {m.decided.google}
+                  </a>
+                </Button>
+                <Button variant="paper" onClick={download}>
+                  <CalendarPlus className="size-[1.125rem]" aria-hidden="true" />
+                  {isApp() ? m.decided.device : m.decided.apple}
+                </Button>
+              </Actions>
+            </div>
+          )}
+        </div>
+      }
     >
-      <div className="min-w-0">
-        <p className="wrap-anywhere">{plan.title}</p>
-        <div className="mt-g1">
-          <BigDate slot={slot} size="mega" />
-        </div>
-        {slot.date && (
-          <p className="mt-g3 text-head font-extrabold">
-            {slot.time ? `${slot.time} – ${endTime(slot.time, plan.minutes)}` : m.common.allDay}
-          </p>
-        )}
-        {times.local(slot) && <p className="text-note">{times.local(slot)}</p>}
+      <p className="font-bold wrap-anywhere">{plan.title}</p>
+      <div className="mt-g1">
+        <BigDate slot={slot} size="mega" />
       </div>
-      {slot.date && (
-        <div className="flex flex-col items-end gap-g2">
-          <span className="text-note">{m.decided.calendar}</span>
-          <Actions>
-            <Button asChild variant="paper">
-              <a href={googleCalendarUrl(plan, slot)} target="_blank" rel="noopener noreferrer">
-                <CalendarPlus className="size-[1.125rem]" aria-hidden="true" />
-                {m.decided.google}
-              </a>
-            </Button>
-            <Button variant="paper" onClick={download}>
-              <CalendarPlus className="size-[1.125rem]" aria-hidden="true" />
-              {isApp() ? m.decided.device : m.decided.apple}
-            </Button>
-          </Actions>
-        </div>
-      )}
-    </Panel>
+    </DateCard>
   );
   const calendarHelp = (
     <Sheet open={help} onClose={() => setHelp(false)} title={m.decided.helpTitle}>

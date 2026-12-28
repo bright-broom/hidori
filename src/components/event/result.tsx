@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { Check, Link2, Pencil } from 'lucide-react';
+import { BrandIcon, DateCard } from '@/components/brand';
 import { Column, Footer, SendLabel, Split, useCopy, useSend } from '@/components/shell';
 import { BigDate, DateTile, useTimes } from '@/components/slots';
 import {
@@ -140,7 +141,7 @@ function Row({
               )}
             </span>
           </span>
-          <span aria-hidden="true" className="flex h-1.5 gap-0.5 overflow-hidden rounded-full">
+          <span aria-hidden="true" className="flex h-2.5 gap-0.5 overflow-hidden rounded-full">
             {bar.map(
               ([color, count]) =>
                 count > 0 && <span key={color} className={color} style={{ flex: count }} />,
@@ -224,38 +225,42 @@ export function ResultView(
     }
   }
   const hero = (
-    <Panel tone="accent" className="flex flex-col justify-between gap-g3 lg:p-g5">
-      <div>
-        <div className="flex min-h-8 items-center justify-between gap-g3">
-          <span>{decided ? m.result.decided : admin ? m.result.best : m.result.bestSoFar}</span>
-          <Crowd people={best.yes.map(person)} max={4} />
+    <DateCard
+      decided={Boolean(decided)}
+      footer={
+        <div className="flex items-end justify-between gap-g3">
+          <p className="text-note">
+            {best.slot.date && <span className="block">{times.single(best.slot)}</span>}
+            {times.local(best.slot) && <span className="block">{times.local(best.slot)}</span>}
+            <span className="block">
+              {t(m.result.ratio, { total: answers.length, count: best.yes.length })}
+            </span>
+            {tied > 0 && <span className="block">{t(m.result.ties, { count: tied })}</span>}
+          </p>
+          {decided && (
+            <Button size="lg" className="shrink-0" onClick={() => show('decided')}>
+              {m.result.seeDecision}
+            </Button>
+          )}
+          {admin && !decided && (
+            <Button size="lg" className="shrink-0" onClick={() => void decide(best.slot)}>
+              <Check className="size-[1.125rem]" aria-hidden="true" />
+              {m.result.decide}
+            </Button>
+          )}
         </div>
-        <div className="mt-g1">
-          <BigDate slot={best.slot} size="hero" />
-        </div>
+      }
+    >
+      <div className="flex min-h-8 items-center justify-between gap-g3">
+        <span className="font-bold">
+          {decided ? m.result.decided : admin ? m.result.best : m.result.bestSoFar}
+        </span>
+        <Crowd people={best.yes.map(person)} max={4} />
       </div>
-      <div className="flex items-end justify-between gap-g3">
-        <p className="text-note">
-          {best.slot.date && <span className="block">{times.single(best.slot)}</span>}
-          {times.local(best.slot) && <span className="block">{times.local(best.slot)}</span>}
-          <span className="block">
-            {t(m.result.ratio, { total: answers.length, count: best.yes.length })}
-          </span>
-          {tied > 0 && <span className="block">{t(m.result.ties, { count: tied })}</span>}
-        </p>
-        {decided && (
-          <Button size="lg" className="shrink-0" onClick={() => show('decided')}>
-            {m.result.seeDecision}
-          </Button>
-        )}
-        {admin && !decided && (
-          <Button size="lg" className="shrink-0" onClick={() => void decide(best.slot)}>
-            <Check className="size-[1.125rem]" aria-hidden="true" />
-            {m.result.decide}
-          </Button>
-        )}
+      <div className="mt-g1">
+        <BigDate slot={best.slot} size="hero" />
       </div>
-    </Panel>
+    </DateCard>
   );
   const list = (
     <Panel className="pb-g3">
@@ -354,7 +359,10 @@ export function EmptyResult({ id, data, show }: EventProps) {
         {m.send.emptyLead}
       </PageTitle>
       <Panel tone="accent" className="flex flex-col gap-g3">
-        <h2 className="text-head font-extrabold">{m.send.empty}</h2>
+        <div className="flex items-center gap-g3">
+          <BrandIcon bare mood="wait" />
+          <h2 className="text-head font-extrabold">{m.send.empty}</h2>
+        </div>
         <p className="rounded-control bg-paper p-g3 text-note whitespace-pre-line wrap-anywhere">
           {text}
           <span className="block text-muted">{m.send.plusLink}</span>

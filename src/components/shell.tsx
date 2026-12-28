@@ -2,8 +2,9 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { CalendarCheck, CalendarDays, Check, Copy, LoaderCircle, Send } from 'lucide-react';
+import { CalendarDays, Check, Copy, Send } from 'lucide-react';
 import { toast } from 'sonner';
+import { BrandIcon } from '@/components/brand';
 import { Actions, Button, Sheet, Tap } from '@/components/ui';
 import { useI18n } from '@/i18n/context';
 import { localizePath, locales, splitLocale } from '@/i18n/locales';
@@ -22,9 +23,7 @@ export function Shell({ children, menu = true }: { children: ReactNode; menu?: b
       </a>
       <header className="flex min-h-16 items-center justify-between gap-g3 pt-[env(safe-area-inset-top)] lg:min-h-20">
         <Link href={href('/')} className="flex min-h-11 items-center gap-g2 rounded-control">
-          <span className="flex size-[2.125rem] items-center justify-center rounded-control bg-main text-accent">
-            <CalendarCheck className="size-5" strokeWidth={2.4} aria-hidden="true" />
-          </span>
+          <BrandIcon />
           <span className="text-head font-extrabold tracking-tight">hidori</span>
         </Link>
         {menu && (
@@ -76,7 +75,7 @@ export function Steps({
             <>
               <span
                 className={cn(
-                  'mb-g1 block h-[5px] rounded-full',
+                  'mb-g1 block h-g2 rounded-full',
                   active ? 'bg-accent' : done ? 'bg-main' : 'bg-track',
                 )}
               />
@@ -183,7 +182,7 @@ export function Loading() {
   const { messages } = useI18n();
   return (
     <div role="status" className="flex flex-1 flex-col items-center justify-center gap-g4 pb-24">
-      <LoaderCircle className="size-[3.4375rem] animate-spin" aria-hidden="true" />
+      <BrandIcon mood="wait" className="size-[5.5625rem]" />
       <span className="font-bold">{messages.common.loading}</span>
     </div>
   );

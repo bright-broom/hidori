@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CalendarPlus } from 'lucide-react';
+import { BrandIcon, DateCard } from '@/components/brand';
 import { Column, Footer, Loading, Shell } from '@/components/shell';
 import { BigDate } from '@/components/slots';
 import { Actions, Button, PageTitle, Panel, RowButton, SectionTitle } from '@/components/ui';
@@ -101,24 +102,29 @@ export function ListScreen() {
       <Column>
         <PageTitle title={m.list.title}>{m.list.lead}</PageTitle>
         {next?.decided && (
-          <Panel tone="accent" className="relative">
-            <p>{m.list.next}</p>
+          <DateCard
+            decided
+            footer={
+              <div className="flex items-center justify-between gap-g3">
+                {/* 押せる範囲は、カード全体に広げる */}
+                <Button
+                  variant="quiet"
+                  onClick={() => link(next)}
+                  className="h-auto min-w-0 shrink justify-start p-0 text-start text-head font-extrabold whitespace-normal text-main wrap-anywhere after:absolute after:inset-0 after:rounded-[inherit]"
+                >
+                  {next.title}
+                </Button>
+                <span className="shrink-0 text-note">{from(next.decided.time)}</span>
+              </div>
+            }
+          >
+            <p className="font-bold">{m.list.next}</p>
             <BigDate slot={next.decided} size="hero" />
-            <div className="mt-g3 flex items-center justify-between gap-g3">
-              {/* 押せる範囲は、カード全体に広げる */}
-              <Button
-                variant="quiet"
-                onClick={() => link(next)}
-                className="h-auto min-w-0 shrink justify-start p-0 text-start text-head font-extrabold whitespace-normal text-main wrap-anywhere after:absolute after:inset-0 after:rounded-[inherit]"
-              >
-                {next.title}
-              </Button>
-              <span className="shrink-0 text-note">{from(next.decided.time)}</span>
-            </div>
-          </Panel>
+          </DateCard>
         )}
         {!events.length && (
           <Panel tone="accent" className="flex flex-col gap-g2">
+            <BrandIcon bare className="size-[3.4375rem]" />
             <h2 className="text-head font-extrabold">{m.list.empty}</h2>
             <p className="text-note">{m.list.emptyText}</p>
           </Panel>

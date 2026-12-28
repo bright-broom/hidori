@@ -5,6 +5,7 @@
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { webkit, type Browser, type Page } from '@playwright/test';
+import { iconSvg } from '../src/design/mark';
 import { palette } from '../src/design/theme';
 import { aboutText } from '../src/i18n/about';
 import { loadI18n } from '../src/i18n';
@@ -178,7 +179,8 @@ const phones = [
   },
 ];
 const order = ['1-result', '2-create', '3-answer', '4-decided', '5-privacy'];
-const icon = `data:image/svg+xml;base64,${(await readFile('public/icon.svg')).toString('base64')}`;
+const mark = iconSvg({ ground: palette.main, ink: palette.accent, radius: 22 });
+const icon = `data:image/svg+xml;base64,${Buffer.from(mark).toString('base64')}`;
 const browser = await webkit.launch();
 for (const { code: locale } of locales) {
   const { captions, ...text } = storeText[locale];

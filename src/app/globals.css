@@ -84,8 +84,30 @@
   svg {
     flex-shrink: 0;
   }
+  /* 既定の太さ（2）のアイコンを、文字の太さにそろえる */
+  svg[stroke-width='2'] {
+    stroke-width: 2.5;
+  }
   ::selection {
     @apply bg-accent text-main;
+  }
+}
+
+/* 待っているあいだ、印がまばたきする */
+.blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 2.6s infinite;
+}
+@keyframes blink {
+  0%,
+  38%,
+  46%,
+  100% {
+    transform: scaleY(1);
+  }
+  42% {
+    transform: scaleY(0.1);
   }
 }
 

@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 
 /**
  * 色はここだけに書く。WARICA と同じ墨茶・淡い黄・柚子色を使う。
- * アプリの印は、WARICA と見分けられるように墨茶の地に柚子色を載せる。
+ * アプリの印も WARICA と同じ柚子色の地に墨茶で置き、並べたときに一組に見せる（形は mark.ts）。
  */
 export const palette = {
   main: '#2C2410',
@@ -11,15 +11,15 @@ export const palette = {
   paper: '#FFFFFE',
   canvas: '#FFF7DE',
   /** 押せる面・選ぶ枠の地 */
-  soft: '#FFF3CF',
+  soft: '#FFEBB3',
   /** 注意の面 */
-  warn: '#FFECB0',
+  warn: '#FFE08C',
   /** 行けない人の帯・これからの段階 */
-  track: '#EDE3C2',
+  track: '#E3D5A9',
   /** 「行けない」を選んだ面 */
-  no: '#DCCFA6',
-  line: '#C9C4B4',
-  muted: '#615A49',
+  no: '#CFBF8D',
+  line: '#A89F87',
+  muted: '#544C39',
 } as const;
 
 /** 人を見分ける8色。名前か頭文字を必ず添える */

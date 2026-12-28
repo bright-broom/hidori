@@ -100,7 +100,7 @@ export function Crowd({ people, max = 5 }: { people: readonly Person[]; max?: nu
 const markIcons: Record<Mark, LucideIcon> = { 2: Circle, 1: Triangle, 0: X };
 export function MarkIcon({ mark, className }: { mark: Mark; className?: string }) {
   const Icon = markIcons[mark];
-  return <Icon className={cn('size-3.5', className)} strokeWidth={2.8} aria-hidden="true" />;
+  return <Icon className={cn('size-3.5', className)} strokeWidth={3.4} aria-hidden="true" />;
 }
 const markStyle: Record<Mark, string> = {
   2: 'bg-main text-sub',
@@ -294,7 +294,7 @@ export function StarButton({
     >
       <Star
         className={cn('size-[1.375rem]', pressed ? 'fill-accent' : 'text-muted')}
-        strokeWidth={1.8}
+        strokeWidth={2.2}
         aria-hidden="true"
       />
     </button>

@@ -74,7 +74,8 @@ async function inspect(directory) {
       if (/window\.(?:confirm|alert)\s*\(/.test(source)) {
         errors.push(`${file}: use the shared shadcn confirmation or alert`);
       }
-      if (/<(?:svg|path)\b/.test(source)) {
+      // アプリの印だけは自前の図形。ほかはすべて Lucide を使う
+      if (file !== 'src/components/brand.tsx' && /<(?:svg|path)\b/.test(source)) {
         errors.push(`${file}: use Lucide icons`);
       }
     }
