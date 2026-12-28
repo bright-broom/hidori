@@ -4,6 +4,8 @@ import { expect, type Page } from '@playwright/test';
 /** 横にはみ出さない・押す場所が44px以上（幅320pxのカレンダーだけは、7列に収めるため幅38px以上）・読み上げと文字の濃さに問題がない */
 export async function inspect(page: Page, name: string) {
   await expect(page.locator('main h1')).toBeVisible();
+  // ページを移った直後は、題名が遅れて入ることがある
+  await expect(page).toHaveTitle(/./);
   const report = await page.evaluate(() => ({
     overflow: document.documentElement.scrollWidth - window.innerWidth,
     small: [...document.querySelectorAll('button, a, input')]
