@@ -88,6 +88,8 @@ function definePage(
         description,
         applicationName: 'hidori',
         metadataBase: SITE,
+        // Google Search Console の持ち主の確認。消すと登録が外れる
+        verification: { google: '-BsVAj1c7s_CzPVSeFlYq6ZfjOw51-QXrcsmKOFCt1w' },
         icons: { icon: '/icon.svg', apple: '/apple-touch-icon.png' },
         openGraph: {
           title,
