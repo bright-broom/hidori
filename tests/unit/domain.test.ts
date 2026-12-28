@@ -112,3 +112,14 @@ test('calendar entries keep the right moment and escape text', () => {
   assert.match(file, /DESCRIPTION:1\\n2/);
   for (const line of file.split('\r\n')) assert.ok(Buffer.byteLength(line) <= 75);
 });
+
+test('a time that has already passed today is not offered, an all-day option still is', () => {
+  const at = Date.parse('2026-12-28T13:15:00Z'); // 東京の 22:15
+  const past = (date: string, clock: string) => time.isPast(date, clock, 'Asia/Tokyo', at);
+  assert.equal(past('2026-12-28', '19:00'), true);
+  assert.equal(past('2026-12-28', '22:15'), true);
+  assert.equal(past('2026-12-28', '23:00'), false);
+  assert.equal(past('2026-12-28', ''), false);
+  assert.equal(past('2026-12-27', ''), true);
+  assert.equal(past('2026-12-29', '13:00'), false);
+});

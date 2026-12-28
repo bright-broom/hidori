@@ -32,6 +32,12 @@ const dateIn = (at: number, zone: string): string =>
   new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(at);
 export const today = (zone = deviceZone()): string => dateIn(Date.now(), zone);
 
+/** もう過ぎた候補か。終日は、その日が終わるまで選べる */
+export function isPast(date: string, time: string, zone = deviceZone(), at = Date.now()): boolean {
+  const now = dateIn(at, zone);
+  return date === now && time ? instant(date, time, zone) <= at : date < now;
+}
+
 export function addDays(date: string, days: number): string {
   const next = new Date(`${date}T00:00:00Z`);
   next.setUTCDate(next.getUTCDate() + days);

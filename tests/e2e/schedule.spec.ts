@@ -465,3 +465,14 @@ test('answering twice from another app explains how to edit the first answer', a
   await again.getByLabel('名前').fill('はる');
   await expect(again.getByText('前に自分で答えたなら')).toBeVisible();
 });
+
+test('today cannot be picked once every chosen time has passed', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-28T22:15:00+09:00'));
+  await page.goto('/');
+  const day = page.getByRole('button', { name: /^12\/28（/ }).filter({ visible: true });
+  await expect(day).toBeDisabled();
+  await page.getByRole('button', { name: '終日' }).filter({ visible: true }).click();
+  await day.click();
+  // 19:00 は過ぎているので、終日の候補だけが入る
+  await expect(page.getByText('候補 1件').filter({ visible: true })).toBeVisible();
+});

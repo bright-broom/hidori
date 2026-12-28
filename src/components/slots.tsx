@@ -34,6 +34,10 @@ export function DateTile({
             className={cn(
               'font-extrabold tracking-tight whitespace-nowrap',
               locale === 'ja' ? 'text-head leading-tight' : 'text-base leading-tight',
+              // 「12/28」のような長い日付が、枠の端に触れないようにする
+              locale === 'ja' &&
+                day(slot.date).length > 4 &&
+                'text-lg leading-tight tracking-tighter',
             )}
           >
             {day(slot.date)}

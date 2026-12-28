@@ -19,7 +19,7 @@ import {
 import { useI18n } from '@/i18n/context';
 import { createSchedule, errorCode, type ErrorCode } from '@/lib/api';
 import { newId, newSecret } from '@/lib/crypto';
-import { addDays, deviceZone, today } from '@/lib/domain/time';
+import { addDays, deviceZone, isPast, today } from '@/lib/domain/time';
 import { LIMITS } from '@/lib/domain/types';
 import { clearDraft, loadDraft, saveDraft, saveEvent, type Draft } from '@/lib/store';
 
@@ -40,7 +40,7 @@ export function CreateScreen() {
       times: ['19:00'],
       ...saved,
       deadline: saved && saved.deadline < now ? '' : (saved?.deadline ?? addDays(now, 7)),
-      slots: (saved?.slots ?? []).filter(({ date }) => !date || date >= now),
+      slots: (saved?.slots ?? []).filter(({ date, time }) => !date || !isPast(date, time)),
     });
   }, []);
   if (!draft)

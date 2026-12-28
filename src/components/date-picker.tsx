@@ -15,7 +15,7 @@ import {
 import { useI18n } from '@/i18n/context';
 import { newId } from '@/lib/crypto';
 import { compareSlots } from '@/lib/domain/plan';
-import { addMonths, monthDays, today } from '@/lib/domain/time';
+import { addMonths, isPast, monthDays, today } from '@/lib/domain/time';
 import { LIMITS, type Slot } from '@/lib/domain/types';
 import { DateTile } from './slots';
 
@@ -48,12 +48,17 @@ export function DatePicker({
   const { blanks, days } = monthDays(month, 0);
   const picked = new Set(slots.map(({ date }) => date));
 
+  /** 選んだ時刻がどれも過ぎている日は、候補にできない */
+  const past = (date: string) => times.every((time) => isPast(date, time));
+
   const change = (next: Slot[]) => onSlots(next.toSorted(compareSlots).slice(0, LIMITS.slots));
   const slotsFor = (date: string): Slot[] =>
     // 直している途中で消した日を選び直したら、前の回答が残るように同じ番号へ戻す
     original?.some((slot) => slot.date === date)
       ? original.filter((slot) => slot.date === date)
-      : times.map((time) => ({ id: newId(), date, time, text: '' }));
+      : times
+          .filter((time) => !isPast(date, time))
+          .map((time) => ({ id: newId(), date, time, text: '' }));
   function toggle(dates: readonly string[]) {
     const all = dates.every((date) => picked.has(date));
     change(
@@ -114,7 +119,7 @@ export function DatePicker({
             key={weekday}
             label={t(m.create.allOfWeekday, { weekday })}
             onClick={() => {
-              const dates = days.filter((date, day) => (blanks + day) % 7 === index && date >= now);
+              const dates = days.filter((date, day) => (blanks + day) % 7 === index && !past(date));
               if (dates.length) toggle(dates);
             }}
           >
@@ -129,7 +134,7 @@ export function DatePicker({
             key={date}
             selected={picked.has(date)}
             label={fullDay(date)}
-            disabled={date < now && !picked.has(date)}
+            disabled={past(date) && !picked.has(date)}
             onClick={() => toggle([date])}
           >
             {Number(date.slice(8))}

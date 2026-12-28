@@ -228,14 +228,14 @@ export function ResultView(
     <DateCard
       decided={Boolean(decided)}
       footer={
-        <div className="flex items-end justify-between gap-g3">
+        <div className="flex flex-wrap items-end justify-between gap-g3">
+          {tied > 0 && <p className="w-full text-note">{t(m.result.ties, { count: tied })}</p>}
           <p className="text-note">
             {best.slot.date && <span className="block">{times.single(best.slot)}</span>}
             {times.local(best.slot) && <span className="block">{times.local(best.slot)}</span>}
             <span className="block">
               {t(m.result.ratio, { total: answers.length, count: best.yes.length })}
             </span>
-            {tied > 0 && <span className="block">{t(m.result.ties, { count: tied })}</span>}
           </p>
           {decided && (
             <Button size="lg" className="shrink-0" onClick={() => show('decided')}>
@@ -243,7 +243,7 @@ export function ResultView(
             </Button>
           )}
           {admin && !decided && (
-            <Button size="lg" className="shrink-0" onClick={() => void decide(best.slot)}>
+            <Button size="lg" className="ms-auto shrink-0" onClick={() => void decide(best.slot)}>
               <Check className="size-[1.125rem]" aria-hidden="true" />
               {m.result.decide}
             </Button>

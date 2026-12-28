@@ -21,6 +21,11 @@ export function Shell({ children, menu = true }: { children: ReactNode; menu?: b
       >
         {m.common.skip}
       </a>
+      {/* 動かしたときに、時計や電池の表示へ画面の文字が重ならないようにする */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[env(safe-area-inset-top)] bg-canvas"
+      />
       <header className="flex min-h-16 items-center justify-between gap-g3 pt-[env(safe-area-inset-top)] lg:min-h-20">
         <Link href={href('/')} className="flex min-h-11 items-center gap-g2 rounded-control">
           <BrandIcon />
