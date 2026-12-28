@@ -38,7 +38,7 @@ async function open(browser: Browser, locale: Locale, size: Size, app: boolean) 
     await page.addInitScript(() => {
       const reply = { url: '', keys: [], value: null };
       Object.assign(window, {
-        webkit: { messageHandlers: { bridge: { postMessage: () => undefined } } },
+        androidBridge: { postMessage: () => undefined },
         Capacitor: {
           isNativePlatform: () => true,
           PluginHeaders: [],
@@ -98,11 +98,12 @@ async function scenes(browser: Browser, locale: Locale, size: Size, app: boolean
   }
   await page.goto(link);
   await page.reload();
-  await page.getByText(m.result.best).waitFor();
+  await page.getByText(m.result.best, { exact: true }).waitFor();
   const result = await shot(page);
   await page.getByRole('button', { name: m.result.decide }).first().click();
   await page.getByRole('alertdialog').getByRole('button', { name: m.result.confirm }).click();
   await page.getByText(m.decided.title).first().waitFor();
+  if (app) await page.getByRole('button', { name: m.decided.device }).waitFor();
   const decided = await shot(page);
   await page.goto(base + href('/privacy'));
   const privacy = await shot(page);
@@ -134,6 +135,12 @@ async function compose(
   await page.screenshot({ path, type: 'jpeg', quality: 92 });
   await page.close();
 }
+/** 読点と語の切れ目でだけ折り返す */
+const phrases = (caption: string) =>
+  caption
+    .split(/(?<=、)/)
+    .map((part) => `<span style="display:inline-block">${part}</span>`)
+    .join('');
 const phones = [
   {
     id: 'iphone-6.9',
@@ -188,7 +195,7 @@ for (const { code: locale } of locales) {
         browser,
         locale,
         `<div style="width:${w}px;height:${h}px;background:${index % 2 ? palette.canvas : palette.accent};text-align:center;padding-top:${pad ? 90 : h * 0.06}px">
-          <h1 style="font-size:${type}px;height:${type * 2.8}px;padding:0 7%;display:grid;align-content:center">${captions[index]}</h1>
+          <h1 style="font-size:${type}px;height:${type * 2.8}px;padding:0 7%;display:grid;align-content:center"><span>${phrases(captions[index])}</span></h1>
           <div style="width:${inner + 16}px;margin:${pad ? 50 : h * 0.032}px auto 0;padding:8px 8px 0;background:${palette.main};border-radius:${pad ? '36px 36px' : '48px 48px'} 0 0">
             <div style="background:${palette.canvas};border-radius:${pad ? '28px 28px' : '40px 40px'} 0 0;overflow:hidden">
               ${pad ? '' : `<div style="height:32px;padding-top:9px"><div style="width:80px;height:21px;margin:auto;border-radius:12px;background:${palette.main}"></div></div>`}
