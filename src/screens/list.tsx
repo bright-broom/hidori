@@ -1,20 +1,32 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CalendarPlus } from 'lucide-react';
+import { CalendarPlus, RotateCcw } from 'lucide-react';
+import { toast } from 'sonner';
 import { BrandIcon, DateCard } from '@/components/brand';
 import { Column, Footer, Loading, Shell } from '@/components/shell';
 import { BigDate } from '@/components/slots';
 import { Actions, Button, PageTitle, Panel, RowButton, SectionTitle } from '@/components/ui';
+import { useConfirm } from '@/components/ui/confirm';
 import { useI18n } from '@/i18n/context';
-import { errorCode, loadSchedule } from '@/lib/api';
+import { deleteSchedule, errorCode, loadSchedule } from '@/lib/api';
 import { today } from '@/lib/domain/time';
 import { isApp } from '@/lib/platform';
-import { forgetEvent, saveEvent, savedEvents, type SavedEvent } from '@/lib/store';
+import {
+  clearDevice,
+  forgetEvent,
+  hasInput,
+  saveEvent,
+  savedEvent,
+  savedEvents,
+  type SavedEvent,
+} from '@/lib/store';
 
 export function ListScreen() {
   const { messages: m, t, href, slot, day, from } = useI18n();
   const router = useRouter();
+  const confirm = useConfirm();
+  const [resetting, setResetting] = useState(false);
   const [events, setEvents] = useState<SavedEvent[] | null>(null);
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => {
@@ -29,6 +41,8 @@ export function ListScreen() {
           const decided = plan.slots.find(({ id }) => id === plan.decided);
           const { title, deadline } = plan;
           const next = { ...event, title, deadline, decided, count: answers.length };
+          // 読み込んでいる間に消した日程を、一覧に戻さない
+          if (!savedEvent(event.id)) return;
           saveEvent(event.id, next);
           if (active)
             setEvents((all) => all?.map((item) => (item.id === event.id ? next : item)) ?? null);
@@ -48,6 +62,39 @@ export function ListScreen() {
         <Loading />
       </Shell>
     );
+  async function reset(all: readonly SavedEvent[]) {
+    const mine = all.filter(({ id, admin }) => admin && !gone.has(id));
+    const joined = all.length - mine.length;
+    const accepted = await confirm({
+      title: m.reset.confirmTitle,
+      text: m.reset.confirmText,
+      action: m.reset.action,
+      children: all.length > 0 && (
+        <ul className="mt-g1 flex flex-col gap-g2 rounded-control bg-canvas p-g3 text-note">
+          {mine.length > 0 && <li>{t(m.reset.organizing, { count: mine.length })}</li>}
+          {joined > 0 && <li>{t(m.reset.answered, { count: joined })}</li>}
+        </ul>
+      ),
+    });
+    if (!accepted) return;
+    setResetting(true);
+    // 消せなかった日程は鍵を残す。鍵をなくすと、幹事でも消せなくなる
+    const failed = new Set<string>();
+    for (const event of mine) {
+      try {
+        await deleteSchedule(event);
+        forgetEvent(event.id);
+      } catch (error) {
+        if (!['notFound', 'forbidden'].includes(errorCode(error))) failed.add(event.id);
+      }
+    }
+    clearDevice(failed);
+    setEvents(savedEvents());
+    setResetting(false);
+    window.scrollTo(0, 0);
+    if (failed.size) toast.error(t(m.reset.failed, { count: failed.size }));
+    else toast.success(m.reset.done);
+  }
   const link = (event: SavedEvent) => window.location.assign(href(`/e/${event.id}#${event.key}`));
   const [next] = events
     .filter(({ id, decided }) => decided?.date && decided.date >= today() && !gone.has(id))
@@ -143,6 +190,16 @@ export function ListScreen() {
             {m.list.create}
           </Button>
         </Actions>
+        {(events.length > 0 || hasInput()) && (
+          <Panel className="py-g2">
+            <RowButton
+              icon={RotateCcw}
+              title={resetting ? m.reset.working : m.reset.title}
+              note={m.reset.note}
+              onClick={() => !resetting && void reset(events)}
+            />
+          </Panel>
+        )}
         <p className="text-note text-muted">{isApp() ? m.list.noteApp : m.list.note}</p>
         <div className="flex flex-wrap items-center justify-end gap-x-g4">
           <Button

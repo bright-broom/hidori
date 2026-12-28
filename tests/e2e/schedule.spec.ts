@@ -476,3 +476,46 @@ test('today cannot be picked once every chosen time has passed', async ({ page }
   // 19:00 は過ぎているので、終日の候補だけが入る
   await expect(page.getByText('候補 1件').filter({ visible: true })).toBeVisible();
 });
+
+test('reset deletes what I organize, only unlists the rest, and keeps what could not be deleted', async ({
+  page,
+  browser,
+}) => {
+  const mine = await create(page, '自分が幹事');
+  const friend = await device(browser, page);
+  const theirs = await create(friend, '友だちが幹事');
+  await answer(page, theirs, 'はる', '○○○');
+  const reset = async () => {
+    await page.getByRole('button', { name: 'すべてリセット' }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText('幹事をしている1件');
+    await dialog.getByRole('button', { name: 'リセットする' }).click();
+  };
+  await page.goto('/list');
+  // やめると、何も消えない
+  await page.getByRole('button', { name: 'すべてリセット' }).click();
+  await expect(page.getByRole('alertdialog')).toContainText('参加している1件');
+  await page.getByRole('button', { name: 'やめる' }).click();
+  await expect(page.getByRole('button', { name: '自分が幹事' })).toBeVisible();
+  // 電波がないときは、幹事の日程だけが残り、もう一度消せる
+  await page.route('**/api/**', (route) =>
+    route.request().method() === 'DELETE' ? route.abort() : route.continue(),
+  );
+  await reset();
+  await expect(page.getByText('1件を消せませんでした')).toBeVisible();
+  await expect(page.getByRole('button', { name: '自分が幹事' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '友だちが幹事' })).toHaveCount(0);
+  await page.unroute('**/api/**');
+  await reset();
+  await expect(page.getByRole('heading', { name: 'まだ日程がありません' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'すべてリセット' })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'まだ日程がありません' })).toBeVisible();
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
+  // 幹事の日程はサーバーからも消え、参加した日程と回答は残る
+  await friend.goto(mine);
+  await expect(friend.getByText('この日程は見つかりませんでした。')).toBeVisible();
+  await friend.goto(theirs);
+  await expect(friend.getByText('はる').first()).toBeAttached();
+  await expect(friend.getByRole('heading', { name: 'みんなの回答' })).toBeVisible();
+});

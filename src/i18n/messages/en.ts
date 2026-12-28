@@ -257,6 +257,30 @@ export const en: Messages = {
     gone: 'This schedule was deleted',
     forget: 'Remove from list',
   },
+  reset: {
+    title: 'Reset everything',
+    note: 'Clears your schedules and what you typed on this device',
+    working: 'Resetting',
+    confirmTitle: 'Reset everything?',
+    confirmText:
+      'Your name and unfinished input on this device are cleared too. This cannot be undone.',
+    organizing: {
+      one: 'The {count} schedule you organize is deleted with all its answers. Others can no longer open the link.',
+      other:
+        'The {count} schedules you organize are deleted with all their answers. Others can no longer open the links.',
+    },
+    answered: {
+      one: 'The {count} schedule you take part in only leaves this list. The answer you sent stays.',
+      other:
+        'The {count} schedules you take part in only leave this list. The answers you sent stay.',
+    },
+    action: 'Reset',
+    done: 'Everything was reset',
+    failed: {
+      one: 'Could not delete {count} schedule. Check your connection and reset again.',
+      other: 'Could not delete {count} schedules. Check your connection and reset again.',
+    },
+  },
   errors: {
     offline: 'Please try again where you have a good connection.',
     closed: 'Answers are closed.',

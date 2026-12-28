@@ -78,22 +78,33 @@ export function forgetEvent(id: string): void {
   remove(`event:${id}`);
   remove(`answer:${id}`);
 }
-export function savedEvents(): SavedEvent[] {
-  const ids = new Set<string>();
-  const collect = (name: string | null) => {
-    if (name?.startsWith('event:')) ids.add(name.slice(6));
-  };
-  for (const name of memory.keys()) collect(name);
+/** この端末に残した項目の名前 */
+function names(): string[] {
+  const all = new Set(memory.keys());
   try {
     for (let index = 0; index < window.localStorage.length; index += 1) {
       const name = window.localStorage.key(index);
-      if (name?.startsWith(PREFIX)) collect(name.slice(PREFIX.length));
+      if (name?.startsWith(PREFIX)) all.add(name.slice(PREFIX.length));
     }
   } catch {
     /* 同上 */
   }
-  return [...ids].flatMap((id) => savedEvent(id) ?? []).sort((a, b) => b.seenAt - a.seenAt);
+  return [...all];
 }
+export const savedEvents = (): SavedEvent[] =>
+  names()
+    .filter((name) => name.startsWith('event:'))
+    .flatMap((name) => savedEvent(name.slice(6)) ?? [])
+    .sort((a, b) => b.seenAt - a.seenAt);
+/** 日程・入力途中の内容・名前を消す。選んだ言語と、keep の日程は残す */
+export function clearDevice(keep: ReadonlySet<string>): void {
+  for (const name of names())
+    if (name !== 'language' && !(name.startsWith('event:') && keep.has(name.slice(6))))
+      remove(name);
+}
+/** 日程のほかにも、消すものが残っているか */
+export const hasInput = (): boolean =>
+  names().some((name) => /^(?:draft|name|answer:.*)$/.test(name));
 
 export const loadDraft = () => read<Draft>('draft');
 export const saveDraft = (draft: Draft) => write('draft', draft);
