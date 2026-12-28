@@ -70,10 +70,13 @@ async function restore(): Promise<boolean> {
   return lost.length > 0;
 }
 
+/** Web を端末に入れて、アプリとして開いているとき（Microsoft Store 版を含む） */
+const isInstalled = (): boolean => window.matchMedia('(display-mode: standalone)').matches;
+
 const LANGUAGE = 'hidori:language';
-/** アプリで選んだ言語を覚える。Web では URL が言語を決めるので使わない */
+/** アプリで選んだ言語を覚える。ブラウザでは URL が言語を決めるので使わない */
 export const rememberLanguage = (code: string): void => {
-  if (!isApp()) return;
+  if (!isApp() && !isInstalled()) return;
   window.localStorage.setItem(LANGUAGE, code);
   mirror(LANGUAGE, code);
 };
@@ -115,9 +118,21 @@ export async function startApp(): Promise<void> {
   window.sessionStorage.setItem('hidori:started', '1');
   const restored = await restore().catch(() => false);
   const launch = insideApp((await App.getLaunchUrl())?.url ?? '');
+  if (launch) go(launch);
+  else if (!openInOwnLanguage() && restored) window.location.reload();
+}
+/** 起動時の画面は日本語なので、選んだ言語か端末の言語に移る */
+function openInOwnLanguage(): boolean {
   const language = preferredLanguage();
   const { locale, path } = splitLocale(window.location.pathname);
-  if (launch) go(launch);
-  else if (locale !== language && locale === defaultLocale) go(localizePath(path, language));
-  else if (restored) window.location.reload();
+  if (locale !== defaultLocale || locale === language) return false;
+  go(localizePath(path, language));
+  return true;
+}
+/** 端末に入れた Web の起動時に一度だけ行うこと */
+export function startInstalled(): void {
+  if (!isInstalled() || window.sessionStorage.getItem('hidori:started')) return;
+  window.sessionStorage.setItem('hidori:started', '1');
+  // 届いたリンクで開いたときは、その言語のままにする
+  if (window.location.pathname === '/') openInOwnLanguage();
 }

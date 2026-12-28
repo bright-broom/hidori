@@ -40,6 +40,34 @@ test('only the apps may call the API from another origin', async ({ request }) =
   expect(await allowed('https://example.com', 'OPTIONS')).toBeUndefined();
 });
 
+test('an installed web app opens in the language of the device, then in the chosen one', async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({ locale: 'en-US', baseURL });
+  await context.addInitScript(() => {
+    const original = window.matchMedia.bind(window);
+    window.matchMedia = (query) =>
+      query === '(display-mode: standalone)'
+        ? ({ matches: true } as MediaQueryList)
+        : original(query);
+  });
+  const page = await context.newPage();
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/en\/?$/);
+  await page.getByRole('button', { name: /^Language/ }).click();
+  await page.getByRole('dialog').getByText('日本語').click();
+  await expect(page.getByRole('heading', { name: 'いつ集まる？' })).toBeVisible();
+  // 閉じて開き直す
+  await page.close();
+  const again = await context.newPage();
+  await again.goto('/');
+  await expect(again.getByRole('heading', { name: 'いつ集まる？' })).toBeVisible();
+  await again.waitForTimeout(500);
+  expect(new URL(again.url()).pathname).toBe('/');
+  await context.close();
+});
+
 test.describe('inside the app', () => {
   // Web の CSP は配信側のヘッダーで付くので、アプリの中には無い
   test.use({ bypassCSP: true, serviceWorkers: 'block' });
