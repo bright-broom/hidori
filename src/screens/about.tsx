@@ -152,6 +152,9 @@ export function AboutScreen({ messages: m, t, href, locale }: I18n) {
               <Button asChild variant="quiet" size="sm" className="px-0">
                 <a href="https://github.com/bright-broom/hidori">{text.source}</a>
               </Button>
+              <Button asChild variant="quiet" size="sm" className="px-0">
+                <Link href={href('/privacy#contact')}>{m.privacy.contact}</Link>
+              </Button>
               <Footer about={false} />
             </div>
           </section>

@@ -28,10 +28,12 @@
 - 鍵のないリンクは復元できない。
 - リンクを知っている人は、名前と都合を読める。
 
-## 公開する前に決めること
+## 検索に出すもの
+
+トップ・紹介・データの扱いだけを出す（`src/lib/site.ts` の `PUBLIC_PAGES`）。日程のページは Worker が `X-Robots-Tag: noindex` を付け、一覧はページ自身が noindex を持つ。
+
+## 残っていること
 
 - 名前と商標、ドメイン（変えたら `src/lib/site.ts` の `SITE` も変え、`pnpm images` で画像を作り直す）
-- データの扱いの文面と連絡先
-- `public/_headers` の `X-Robots-Tag` を消す（消すまで検索に出ない）
 - 公開先の名前（`hidori-preview`）を変えるなら、データベースは作り直さず同じものをつなぐ。作り直すと、いまある日程が消える
 - iPhone の Safari と、LINE の中のブラウザでの確認

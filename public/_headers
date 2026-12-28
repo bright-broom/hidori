@@ -1,7 +1,5 @@
 # 静的ファイルのレスポンスヘッダー
 /*
-  # 公開するまでは検索に出さない。公開するときに次の行を消す
-  X-Robots-Tag: noindex, nofollow
   Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY

@@ -45,7 +45,9 @@ test('search engines are told which pages exist, and schedules stay out', async 
   expect(urls.sort()).toEqual(['/', '/about', '/en', '/en/about', '/en/privacy', '/privacy']);
   expect(await (await request.get('/robots.txt')).text()).toContain('/sitemap.xml');
   for (const path of urls) {
-    const html = await (await request.get(path)).text();
+    const page = await request.get(path);
+    expect(page.headers()['x-robots-tag']).toBeUndefined();
+    const html = await page.text();
     const canonical = html.match(/rel="canonical" href="([^"]+)"/)?.[1] ?? '';
     expect(new URL(canonical).pathname).toBe(path);
     expect(html).not.toContain('content="noindex"');
@@ -54,4 +56,13 @@ test('search engines are told which pages exist, and schedules stay out', async 
     expect(await (await request.get(path)).text()).toContain('content="noindex"');
   const event = await request.get('/e/abcdefabcdef');
   expect(event.headers()['x-robots-tag']).toContain('noindex');
+});
+
+test('the contact address can be found from the introduction', async ({ page }) => {
+  await page.goto('/about');
+  await page.getByRole('link', { name: '問い合わせ' }).click();
+  const mail = page.getByRole('link', { name: /@/ });
+  await expect(mail).toBeInViewport();
+  await expect(mail).toHaveAttribute('href', /^mailto:.+@.+$/);
+  await inspect(page, 'privacy');
 });

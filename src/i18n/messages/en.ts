@@ -274,7 +274,7 @@ export const en: Messages = {
       'The event name, options, names, comments and answers are encrypted on your device. The key to read them is inside the link and never reaches the server.',
     server: 'What the server can read',
     serverText:
-      'The deadline, whether answers are closed, how many answers there are, and when things were created or updated. IP addresses are used briefly to stop repeated requests.',
+      'The deadline, whether answers are closed, how many answers there are, and when things were created or updated. IP addresses are used briefly to stop repeated requests. The keys to edit are sent so we can check them, but are not stored as they are.',
     link: 'Anyone with the link can look',
     linkText:
       'People who know the link can see the schedule and answers. Do not post it where others can see it.',
@@ -283,5 +283,8 @@ export const en: Messages = {
       'The list of schedules you opened, the keys to edit them, and unsent input. The keys to edit are also kept in a cookie for a year, so they survive if the browser clears the list. Clearing your browser data removes them.',
     deleted: 'When it is deleted',
     deletedText: 'When the organizer deletes it, or after a year without changes.',
+    contact: 'Contact',
+    contactText:
+      'Email us if something is wrong or could be better. Please leave out your schedule link, because it contains the key to read it.',
   },
 };
