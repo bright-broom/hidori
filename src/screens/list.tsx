@@ -8,6 +8,7 @@ import { Actions, Button, PageTitle, Panel, RowButton, SectionTitle } from '@/co
 import { useI18n } from '@/i18n/context';
 import { errorCode, loadSchedule } from '@/lib/api';
 import { today } from '@/lib/domain/time';
+import { isApp } from '@/lib/platform';
 import { forgetEvent, saveEvent, savedEvents, type SavedEvent } from '@/lib/store';
 
 export function ListScreen() {
@@ -100,13 +101,18 @@ export function ListScreen() {
       <Column>
         <PageTitle title={m.list.title}>{m.list.lead}</PageTitle>
         {next?.decided && (
-          <Panel tone="accent">
+          <Panel tone="accent" className="relative">
             <p>{m.list.next}</p>
             <BigDate slot={next.decided} size="hero" />
-            <div className="mt-g4 flex items-baseline justify-between gap-g3">
-              <strong className="min-w-0 text-head font-extrabold wrap-anywhere">
+            <div className="mt-g3 flex items-center justify-between gap-g3">
+              {/* 押せる範囲は、カード全体に広げる */}
+              <Button
+                variant="quiet"
+                onClick={() => link(next)}
+                className="h-auto min-w-0 shrink justify-start p-0 text-start text-head font-extrabold whitespace-normal text-main wrap-anywhere after:absolute after:inset-0 after:rounded-[inherit]"
+              >
                 {next.title}
-              </strong>
+              </Button>
               <span className="shrink-0 text-note">{from(next.decided.time)}</span>
             </div>
           </Panel>
@@ -131,7 +137,7 @@ export function ListScreen() {
             {m.list.create}
           </Button>
         </Actions>
-        <p className="text-note text-muted">{m.list.note}</p>
+        <p className="text-note text-muted">{isApp() ? m.list.noteApp : m.list.note}</p>
         <div className="flex flex-wrap items-center justify-end gap-x-g4">
           <Button
             variant="quiet"

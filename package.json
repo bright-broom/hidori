@@ -15,7 +15,8 @@
     "format": "prettier --write .",
     "images": "tsx scripts/render-images.mts",
     "release": "pnpm check && wrangler d1 migrations apply hidori-preview --env preview --remote && wrangler deploy --env preview",
-    "app:sync": "APP_BUILD=1 pnpm build && rm -rf app-web && mv out app-web && cap sync"
+    "app:sync": "APP_BUILD=1 pnpm build && rm -rf app-web && mv out app-web && cap sync",
+    "images:store": "tsx scripts/store-images.mts"
   },
   "dependencies": {
     "@capacitor/android": "7.6.11",

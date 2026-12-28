@@ -4,6 +4,8 @@ buildscript {
     
     repositories {
         google()
+        // GitHub や共有の回線では Maven Central が混雑で断るため、Google が置く写しを先に見る
+        maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
         mavenCentral()
     }
     dependencies {
@@ -19,6 +21,8 @@ apply from: "variables.gradle"
 allprojects {
     repositories {
         google()
+        // GitHub や共有の回線では Maven Central が混雑で断るため、Google が置く写しを先に見る
+        maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
         mavenCentral()
     }
 }

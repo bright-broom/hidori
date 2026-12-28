@@ -1,0 +1,260 @@
+name: Windows
+
+# Microsoft Store に出す MSIX を作り、Windows に入れて起動するところまで確かめる。
+# Identity の Name は、Partner Center で名前を予約したあとに「製品 ID」の値と見比べる（docs/STORES.md）
+on:
+  workflow_dispatch:
+    inputs:
+      app_version:
+        description: 'x.y.z.0（Store の決まりで最後は 0）'
+        required: true
+        default: '1.0.0.0'
+
+permissions:
+  contents: read
+
+jobs:
+  msix:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Generate Windows Store package assets and AppxManifest.xml
+        shell: pwsh
+        run: |
+          $pkgDir = "$PWD/msix-pkg"
+          $imgDir = "$pkgDir/Images"
+          New-Item -ItemType Directory -Force -Path $imgDir | Out-Null
+
+          $src = "public/icons/any-512.png"
+
+          $squareScales = @(
+            @{ name = "SmallTile.scale-100.png"; size = 71 },
+            @{ name = "SmallTile.scale-125.png"; size = 89 },
+            @{ name = "SmallTile.scale-150.png"; size = 107 },
+            @{ name = "SmallTile.scale-200.png"; size = 142 },
+            @{ name = "SmallTile.scale-400.png"; size = 284 },
+            @{ name = "Square150x150Logo.scale-100.png"; size = 150 },
+            @{ name = "Square150x150Logo.scale-125.png"; size = 188 },
+            @{ name = "Square150x150Logo.scale-150.png"; size = 225 },
+            @{ name = "Square150x150Logo.scale-200.png"; size = 300 },
+            @{ name = "Square150x150Logo.scale-400.png"; size = 600 },
+            @{ name = "LargeTile.scale-100.png"; size = 310 },
+            @{ name = "LargeTile.scale-125.png"; size = 388 },
+            @{ name = "LargeTile.scale-150.png"; size = 465 },
+            @{ name = "LargeTile.scale-200.png"; size = 620 },
+            @{ name = "LargeTile.scale-400.png"; size = 1240 },
+            @{ name = "Square44x44Logo.scale-100.png"; size = 44 },
+            @{ name = "Square44x44Logo.scale-125.png"; size = 55 },
+            @{ name = "Square44x44Logo.scale-150.png"; size = 66 },
+            @{ name = "Square44x44Logo.scale-200.png"; size = 88 },
+            @{ name = "Square44x44Logo.scale-400.png"; size = 176 },
+            @{ name = "StoreLogo.scale-100.png"; size = 50 },
+            @{ name = "StoreLogo.scale-125.png"; size = 63 },
+            @{ name = "StoreLogo.scale-150.png"; size = 75 },
+            @{ name = "StoreLogo.scale-200.png"; size = 100 },
+            @{ name = "StoreLogo.scale-400.png"; size = 200 }
+          )
+
+          foreach ($item in $squareScales) {
+            magick $src -resize "$($item.size)x$($item.size)" -strip "PNG32:$imgDir/$($item.name)"
+          }
+
+          foreach ($ts in @(16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256)) {
+            magick $src -resize "${ts}x${ts}" -strip "PNG32:$imgDir/Square44x44Logo.targetsize-$ts.png"
+            magick $src -resize "${ts}x${ts}" -strip "PNG32:$imgDir/Square44x44Logo.altform-unplated_targetsize-$ts.png"
+            magick $src -resize "${ts}x${ts}" -strip "PNG32:$imgDir/Square44x44Logo.altform-lightunplated_targetsize-$ts.png"
+          }
+
+          $wideScales = @(
+            @{ name = "Wide310x150Logo.scale-100.png"; w = 310; h = 150; icon = 110 },
+            @{ name = "Wide310x150Logo.scale-125.png"; w = 388; h = 188; icon = 138 },
+            @{ name = "Wide310x150Logo.scale-150.png"; w = 465; h = 225; icon = 165 },
+            @{ name = "Wide310x150Logo.scale-200.png"; w = 620; h = 300; icon = 220 },
+            @{ name = "Wide310x150Logo.scale-400.png"; w = 1240; h = 600; icon = 440 },
+            @{ name = "SplashScreen.scale-100.png"; w = 620; h = 300; icon = 180 },
+            @{ name = "SplashScreen.scale-125.png"; w = 775; h = 375; icon = 225 },
+            @{ name = "SplashScreen.scale-150.png"; w = 930; h = 450; icon = 270 },
+            @{ name = "SplashScreen.scale-200.png"; w = 1240; h = 600; icon = 360 },
+            @{ name = "SplashScreen.scale-400.png"; w = 2480; h = 1200; icon = 720 }
+          )
+
+          foreach ($item in $wideScales) {
+            magick $src -resize "$($item.icon)x$($item.icon)" -background "#FFCE2E" -gravity center -extent "$($item.w)x$($item.h)" -strip "PNG32:$imgDir/$($item.name)"
+          }
+
+          $version = "${{ inputs.app_version }}"
+          # PWABuilder が作るものと同じ引数。--app-id は、Edge が manifest の id から決める値：
+          # SHA-256 を2回かけた先頭16バイトを a〜p で表す。元の値は https://hidori.brightbroom.dpdns.org/
+          $launchArgs = "--app-id=afnohjaiiejifmpafbnnjnooaijhfgcn --ip-edge-aumid=Microsoft.MicrosoftEdge.Stable_8wekyb3d8bbwe!MSEDGE --app-fallback-url=https://hidori.brightbroom.dpdns.org/ --display-mode=standalone --windows-store-app"
+          New-Item -ItemType Directory -Force -Path "$pkgDir/Public" | Out-Null
+          Set-Content -Path "$pkgDir/Public/readme.txt" -Value "hidori"
+          $manifestXml = @"
+          <?xml version="1.0" encoding="utf-8"?>
+          <Package
+            xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+            xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+            xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+            xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+            xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+            IgnorableNamespaces="uap uap3 uap10 rescap">
+            <Identity
+              Name="ToshikiSakuta.hidori"
+              Publisher="CN=A2C8EE59-F86B-483E-A0CB-F6473D21C690"
+              Version="$version"
+              ProcessorArchitecture="neutral" />
+            <Properties>
+              <DisplayName>hidori</DisplayName>
+              <PublisherDisplayName>Toshiki Sakuta</PublisherDisplayName>
+              <Logo>Images\StoreLogo.png</Logo>
+            </Properties>
+            <Resources>
+              <Resource Language="ja-jp" />
+              <Resource Language="en-us" />
+            </Resources>
+            <Dependencies>
+              <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.22621.0" />
+              <uap10:HostRuntimeDependency
+                Name="Microsoft.MicrosoftEdge.Stable"
+                Publisher="CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+                MinVersion="1.0.0.0" />
+            </Dependencies>
+            <Capabilities>
+              <rescap:Capability Name="runFullTrust" />
+            </Capabilities>
+            <Applications>
+              <Application
+                Id="App"
+                uap10:HostId="PWA"
+                uap10:Parameters="$launchArgs">
+                <uap:VisualElements
+                  DisplayName="hidori"
+                  Description="Find a date everyone can make"
+                  BackgroundColor="#FFCE2E"
+                  Square150x150Logo="Images\Square150x150Logo.png"
+                  Square44x44Logo="Images\Square44x44Logo.png">
+                  <uap:DefaultTile
+                    ShortName="hidori"
+                    Wide310x150Logo="Images\Wide310x150Logo.png"
+                    Square71x71Logo="Images\SmallTile.png"
+                    Square310x310Logo="Images\LargeTile.png">
+                    <uap:ShowNameOnTiles>
+                      <uap:ShowOn Tile="square150x150Logo" />
+                      <uap:ShowOn Tile="wide310x150Logo" />
+                      <uap:ShowOn Tile="square310x310Logo" />
+                    </uap:ShowNameOnTiles>
+                  </uap:DefaultTile>
+                  <uap:SplashScreen Image="Images\SplashScreen.png" BackgroundColor="#FFCE2E" />
+                </uap:VisualElements>
+                <Extensions>
+                  <uap3:Extension Category="windows.appExtension">
+                    <uap3:AppExtension Name="microsoft.store.edgePWA" Id="MicrosoftEdge" DisplayName="Microsoft Edge" Description="Microsoft Edge" PublicFolder="Public" />
+                  </uap3:Extension>
+                  <uap3:Extension Category="windows.appExtension">
+                    <uap3:AppExtension Name="com.ms.webapp.internals.4" Id="ToshikiSakuta.hidori" PublicFolder="Public" DisplayName="Edge External WebApp Internals" Description="parameters?$launchArgs;profile-directory?Default;start-url?https://hidori.brightbroom.dpdns.org/" />
+                  </uap3:Extension>
+                </Extensions>
+              </Application>
+            </Applications>
+          </Package>
+          "@
+          $manifestXml.Trim() | Set-Content -Path "$pkgDir/AppxManifest.xml" -Encoding UTF8
+          Write-Host "Generated AppxManifest.xml and $((Get-ChildItem $imgDir).Count) icon assets."
+
+      - name: Generate resources.pri and pack MSIX / MSIXBundle
+        shell: pwsh
+        run: |
+          $sdkDir = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64" | Where-Object { Test-Path "$($_.FullName)\makeappx.exe" } | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $sdkDir) { throw "Windows SDK x64 bin not found" }
+          $makeAppx = "$sdkDir\makeappx.exe"
+          $makePri = "$sdkDir\makepri.exe"
+          Write-Host "Using Windows SDK: $sdkDir"
+
+          $pkgDir = "$PWD/msix-pkg"
+          $priCfg = "$PWD/priconfig.xml"
+          & $makePri createconfig /cf $priCfg /dq ja-jp /o
+          if ($LASTEXITCODE -ne 0) { throw "makepri createconfig failed" }
+
+          & $makePri new /pr $pkgDir /cf $priCfg /mn "$pkgDir/AppxManifest.xml" /of "$pkgDir/resources.pri" /o
+          if ($LASTEXITCODE -ne 0) { throw "makepri new failed" }
+
+          $bundleInput = "$PWD/msix-bundle-in"
+          $bundleOut = "$PWD/msix-release"
+          New-Item -ItemType Directory -Force -Path $bundleInput, $bundleOut | Out-Null
+
+          & $makeAppx pack /d $pkgDir /p "$bundleInput/hidori.msix" /o
+          if ($LASTEXITCODE -ne 0) { throw "makeappx pack failed" }
+
+          Copy-Item "$bundleInput/hidori.msix" -Destination "$bundleOut/hidori.msix"
+
+          $version = "${{ inputs.app_version }}"
+          & $makeAppx bundle /d $bundleInput /p "$bundleOut/hidori.msixbundle" /bv $version /o
+          if ($LASTEXITCODE -ne 0) { throw "makeappx bundle failed" }
+
+          Get-ChildItem $bundleOut
+
+      - name: Smoke test - install the package on Windows
+        shell: pwsh
+        run: |
+          $sdkDir = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64" | Where-Object { Test-Path "$($_.FullName)\signtool.exe" } | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          $publisher = "CN=A2C8EE59-F86B-483E-A0CB-F6473D21C690"
+          $testDir = "$PWD/msix-smoke"
+          New-Item -ItemType Directory -Force -Path $testDir | Out-Null
+          Copy-Item "msix-release/hidori.msixbundle" "$testDir/hidori.msixbundle"
+
+          $cert = New-SelfSignedCertificate -Type Custom -Subject $publisher -KeyUsage DigitalSignature -FriendlyName "hidori smoke test" -CertStoreLocation "Cert:\CurrentUser\My" -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
+          Export-Certificate -Cert $cert -FilePath "$testDir/test.cer" | Out-Null
+          Import-Certificate -FilePath "$testDir/test.cer" -CertStoreLocation "Cert:\LocalMachine\TrustedPeople" | Out-Null
+          Import-Certificate -FilePath "$testDir/test.cer" -CertStoreLocation "Cert:\LocalMachine\Root" | Out-Null
+          & "$sdkDir\signtool.exe" sign /fd SHA256 /sha1 $cert.Thumbprint "$testDir/hidori.msixbundle"
+          if ($LASTEXITCODE -ne 0) { throw "signtool failed" }
+
+          powershell -NoProfile -Command "Get-ComputerInfo OsName,OsBuildNumber | Format-List; Get-AppxPackage *MicrosoftEdge* | Format-Table Name,Version,Architecture -AutoSize"
+          powershell -NoProfile -Command "try { Add-AppxPackage -Path '$testDir/hidori.msixbundle' -ErrorAction Stop; Get-AppxPackage ToshikiSakuta.hidori | Format-List Name,Version,Architecture,Status; if (-not (Get-AppxPackage ToshikiSakuta.hidori)) { exit 1 } } catch { Write-Host 'INSTALL FAILED'; Write-Host (`$_ | Out-String); Get-AppxLastError | Format-List *; Get-AppxLog | Select-Object -First 40 | Format-Table -Wrap; exit 1 }"
+          if ($LASTEXITCODE -ne 0) { throw "The package could not be installed" }
+
+      - name: Smoke test - launch the app
+        shell: pwsh
+        run: |
+          $shots = "$PWD/msix-smoke/shots"
+          New-Item -ItemType Directory -Force -Path $shots | Out-Null
+          function Save-Screen($name) {
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+            [System.Drawing.Graphics]::FromImage($bitmap).CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+            $bitmap.Save("$shots/$name.png")
+          }
+          (New-Object -ComObject Shell.Application).MinimizeAll()
+          $family = powershell -NoProfile -Command "(Get-AppxPackage ToshikiSakuta.hidori).PackageFamilyName"
+          Write-Host "Family: $family"
+          function Watch-Edge($seconds) {
+            $seen = @{}
+            for ($i = 0; $i -lt $seconds * 2; $i++) {
+              Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -notmatch '--type=' -and -not $seen[$_.ProcessId] } | ForEach-Object { $seen[$_.ProcessId] = $true; Write-Host "EDGE $($_.ProcessId): $($_.CommandLine)" }
+              Start-Sleep -Milliseconds 500
+            }
+            Get-Process msedge -ErrorAction SilentlyContinue | Where-Object MainWindowTitle | ForEach-Object { Write-Host "WINDOW: $($_.MainWindowTitle)" }
+          }
+          explorer.exe "shell:AppsFolder\$family!App"
+          Watch-Edge 30
+          Save-Screen "launch"
+          $window = Get-Process msedge -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -match "hidori" }
+          if (-not $window) { throw "The installed app did not open a window" }
+
+      - name: Upload smoke test screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: smoke-test-screenshots
+          path: msix-smoke/shots/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload MSIX release artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hidori-msix
+          path: msix-release/
+          retention-days: 14

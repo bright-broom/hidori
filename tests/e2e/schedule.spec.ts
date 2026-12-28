@@ -27,6 +27,11 @@ test('from choosing dates to the decision, across three devices', async ({ page,
 
   await haru.goto(link);
   await expect(haru.getByRole('heading', { name: '決まりました' })).toBeVisible();
+
+  // 日程一覧の大きなカードは、どこを押しても開く
+  await page.goto('/list');
+  await page.getByText('次の集まり').click({ force: true });
+  await expect(page.getByRole('heading', { name: '決まりました' })).toBeVisible();
   await expect(haru.getByRole('button', { name: '決定を取り消す' })).toHaveCount(0);
   const download = haru.waitForEvent('download');
   await haru.getByRole('button', { name: 'iPhone' }).click();

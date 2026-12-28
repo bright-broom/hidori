@@ -253,6 +253,7 @@ export const en: Messages = {
     emptyText: 'Create one, or open a link you received, and it will appear here.',
     create: 'Create new',
     note: 'Clearing your browser data also clears this list.',
+    noteApp: 'Deleting the app also clears this list.',
     gone: 'This schedule was deleted',
     forget: 'Remove from list',
   },
@@ -281,7 +282,7 @@ export const en: Messages = {
       'People who know the link can see the schedule and answers. Do not post it where others can see it.',
     device: 'What stays on this device',
     deviceText:
-      'The list of schedules you opened, the keys to edit them, and unsent input. The keys to edit are also kept in a cookie for a year, so they survive if the browser clears the list. Clearing your browser data removes them.',
+      'The list of schedules you opened, the keys to edit them, and unsent input. The keys to edit are also kept in a cookie for a year (in the apps, in the device settings storage), so they survive if the browser clears the list. Clearing your browser data or deleting the app removes them.',
     deleted: 'When it is deleted',
     deletedText: 'When the organizer deletes it, or after a year without changes.',
     contact: 'Contact',

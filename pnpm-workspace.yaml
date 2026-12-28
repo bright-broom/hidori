@@ -4,6 +4,8 @@ packages:
 overrides:
   # Next 15 pins an older PostCSS. Keep the patched compatible 8.x release.
   postcss: 8.5.28
+  # Capacitor CLI 7 pins a vulnerable tar. It only unpacks the bundled templates.
+  tar: 8.2.3
 
 onlyBuiltDependencies:
   - '@tailwindcss/oxide'

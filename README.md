@@ -32,6 +32,10 @@ pnpm release    # 検査とビルドのあと、データベースの変更と�
 
 公開先は `wrangler.jsonc` の `env.preview` です。名前は preview ですが、いま使われている日程もここに入っています。
 
+## アプリを組み立てる
+
+iPhone（`ios/`）と Android（`android/`）は、同じ画面を Capacitor で包む。`pnpm app:sync` で Web の画面を取り込む。Windows は GitHub Actions の **Windows** で作る。ストアに出す手順は [docs/STORES.md](docs/STORES.md)。
+
 ## 場所
 
 | 場所                             | 中身                                               |
