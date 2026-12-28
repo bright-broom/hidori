@@ -2,11 +2,11 @@
 
 載せる文は `src/i18n/store.ts`、画像は `pnpm images:store`（macOS で `pnpm build && pnpm start` を動かしたまま）で `artifacts/store/<言語>/` に出る。長さの上限は `pnpm test` が見る。
 
-| ストア          | 出すもの        | ID                                                          | 費用                         |
-| --------------- | --------------- | ----------------------------------------------------------- | ---------------------------- |
-| App Store       | `ios/`          | `app.hidori`                                                | Apple Developer Program 年額 |
-| Microsoft Store | Web を包む MSIX | `ToshikiSakuta.hidori`（予約後に「製品 ID」の値と見比べる） | 個人は無料                   |
-| Google Play     | `android/`      | `app.hidori`                                                | 登録時に25ドル               |
+| ストア          | 出すもの        | ID                                                | 費用                         |
+| --------------- | --------------- | ------------------------------------------------- | ---------------------------- |
+| App Store       | `ios/`          | `app.hidori`                                      | Apple Developer Program 年額 |
+| Microsoft Store | Web を包む MSIX | `ToshikiSakuta.hidori`（ストアID `9P0ZNRJ51C8N`） | 個人は無料                   |
+| Google Play     | `android/`      | `app.hidori`                                      | 登録時に25ドル               |
 
 `app.hidori` は、一度公開すると変えられない。
 
@@ -22,9 +22,8 @@
 
 ## App Store
 
-1. App Store Connect でアプリを作る（Bundle ID `app.hidori`、SKU `hidori`、第1言語 日本語）。名前が使えるかはここで分かる
-2. Certificates, Identifiers & Profiles の `app.hidori` で **Associated Domains** を有効にする
-3. 組み立てて送る
+1. アプリと Bundle ID（Associated Domains 有効）は 2026-12-28 に作成済み（Apple ID `6852963594`、SKU `hidori`）
+2. 組み立てて送る
 
    ```bash
    LANG=en_US.UTF-8 pnpm app:sync
@@ -32,16 +31,18 @@
    xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
      -destination 'generic/platform=iOS' -archivePath ~/Desktop/hidori.xcarchive \
      DEVELOPMENT_TEAM=4B3XTBAKXR CODE_SIGNING_ALLOWED=NO archive
+   codesign -f -s - --entitlements App/App.entitlements \
+     ~/Desktop/hidori.xcarchive/Products/Applications/App.app
    xcodebuild -exportArchive -archivePath ~/Desktop/hidori.xcarchive \
      -exportOptionsPlist ExportOptions.plist -exportPath ~/Desktop/hidori-export \
      -allowProvisioningUpdates
    ```
 
-   署名なしで組み立てると権限（Associated Domains）が落ちることがある。送る前に、書き出したアプリの `codesign -d --entitlements -` に `applinks:hidori.brightbroom.dpdns.org` があるか見る。次に送るときは `CURRENT_PROJECT_VERSION` を上げる
+   `codesign` の行は、署名なしの組み立てで落ちる権限（Associated Domains）を戻すため。次に送るときは `CURRENT_PROJECT_VERSION` を上げる
 
-4. TestFlight で実機に入れ、次を見る：受け取ったリンクがアプリで開く／共有／カレンダーに追加／アプリを閉じても一覧が残る
-5. 実機の操作を録画する（起動 → 作る → 送る → 答える → 決める → 消す）。WARICA は最初の審査でこれを求められた（Guideline 2.1）
-6. 画像は `iphone-6.9`、`iphone-6.3`、`ipad-13` の各5枚。録画と下のメモを付けて提出する
+3. TestFlight で実機に入れ、次を見る：受け取ったリンクがアプリで開く／共有／カレンダーに追加／アプリを閉じても一覧が残る
+4. 実機の操作を録画する（起動 → 作る → 送る → 答える → 決める → 消す）。WARICA は最初の審査でこれを求められた（Guideline 2.1）
+5. 画像は `iphone-6.3` と `ipad-13` の各5枚。ほかの大きさには、これが自動で使われる。録画と下のメモを付けて提出する
 
 ### 審査メモ
 
@@ -80,7 +81,7 @@ The app is not in a regulated industry and contains no protected third-party mat
 
 ## Microsoft Store
 
-1. Partner Center で「MSIX または PWA アプリ」として `hidori` を予約し、「製品 ID」の Name と Publisher が `.github/workflows/windows.yml` の値と同じか見る。違えば直す
+1. 名前は 2026-12-28 に予約済み。3か月以内に申請しないと無効になる。`.github/workflows/windows.yml` の Name と Publisher は「製品 ID」の値と一致している
 2. GitHub Actions の **Windows** を実行する。組み立てたあと、Windows に入れて起動するところまで確かめる
 3. 成果物 `hidori-msix` の `hidori.msixbundle` をアップロードする。画像は `windows-*.jpg`
 4. `runFullTrust` の理由：

@@ -1,7 +1,7 @@
 name: Windows
 
 # Microsoft Store に出す MSIX を作り、Windows に入れて起動するところまで確かめる。
-# Identity の Name は、Partner Center で名前を予約したあとに「製品 ID」の値と見比べる（docs/STORES.md）
+# Identity は、Partner Center の「製品 ID」の値（docs/STORES.md）
 on:
   workflow_dispatch:
     inputs:
