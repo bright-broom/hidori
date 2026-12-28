@@ -35,19 +35,17 @@ async function open(browser: Browser, locale: Locale, size: Size, app: boolean) 
   await page.clock.setFixedTime(today);
   if (app) {
     // アプリの中だと判断させ、アプリと同じ表示にする。API は手元のサーバーへつなぎ替える
-    await page.addInitScript(() => {
-      const reply = { url: '', keys: [], value: null };
-      Object.assign(window, {
-        androidBridge: { postMessage: () => undefined },
-        Capacitor: {
-          isNativePlatform: () => true,
-          PluginHeaders: [],
-          nativePromise: async () => reply,
-          nativeCallback: () => '1',
-        },
-      });
+    // 関数で渡すと、tsx が足す補助関数がページに無くて動かないため、文字列で渡す
+    await page.addInitScript(`
+      window.androidBridge = { postMessage() {} };
+      window.Capacitor = {
+        isNativePlatform: () => true,
+        PluginHeaders: [],
+        nativePromise: async () => ({ url: '', keys: [], value: null }),
+        nativeCallback: () => '1',
+      };
       sessionStorage.setItem('hidori:started', '1');
-    });
+    `);
     await page.route('https://hidori.brightbroom.dpdns.org/api/**', async (route) => {
       const response = await route.fetch({ url: base + new URL(route.request().url()).pathname });
       const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
