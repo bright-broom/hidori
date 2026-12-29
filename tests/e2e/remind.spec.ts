@@ -17,8 +17,9 @@ test('the organizer sees how many are missing and can remind them', async ({ pag
   await page.goto(link);
   await expect(page.getByText('2人中1人が回答')).toBeVisible();
   await expect(page.getByText('あと1人', { exact: true })).toBeVisible();
-  expect(await copied(page, '催促の文をコピー')).toContain('あと1人の回答を待っています。');
+  // コピーの知らせが消えていく途中では文字の濃さを測れないので、先に調べる
   await inspect(page, 'reminder');
+  expect(await copied(page, '催促の文をコピー')).toContain('あと1人の回答を待っています。');
   await page.goto('/list');
   await expect(page.getByText(/2人中1人が回答/)).toBeVisible();
 
