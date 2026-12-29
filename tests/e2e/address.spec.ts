@@ -9,7 +9,11 @@ test.use({ serviceWorkers: 'block' });
 async function both(page: Page, local: string) {
   await page.route(/^https:\/\/hidori\./, async (route) => {
     const { pathname, search } = new URL(route.request().url());
-    await route.fulfill({ response: await route.fetch({ url: `${local}${pathname}${search}` }) });
+    try {
+      await route.fulfill({ response: await route.fetch({ url: `${local}${pathname}${search}` }) });
+    } catch {
+      /* 次のページへ移ると、途中の読み込みは打ち切られる。ページが出たかは、各テストが確かめる */
+    }
   });
 }
 
