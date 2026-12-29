@@ -75,7 +75,7 @@ test.describe('inside the app', () => {
     const link = await create(page);
     await answer(await device(browser, page), link, 'はる', '○○○');
     // アプリは公開先の API を呼ぶ。テストでは手元のサーバーへつなぎ替え、公開先には触れない
-    await page.route('https://hidori.brightbroom.dpdns.org/api/**', async (route) => {
+    await page.route('https://hidori.bright-broom.com/api/**', async (route) => {
       const url = new URL(link);
       const { pathname } = new URL(route.request().url());
       const response = await route.fetch({ url: `${url.origin}${pathname}` });
@@ -137,7 +137,7 @@ test.describe('inside the app', () => {
     expect(event.end - event.start).toBe(7_200_000);
     const { text } = (await find('Share', 'share')) as { text: string };
     const { pathname, hash } = new URL(link);
-    expect(text.split('\n').pop()).toBe(`https://hidori.brightbroom.dpdns.org${pathname}${hash}`);
+    expect(text.split('\n').pop()).toBe(`https://hidori.bright-broom.com${pathname}${hash}`);
     expect(JSON.stringify(await find('Preferences', 'set'))).toContain('hidori:');
   });
 });

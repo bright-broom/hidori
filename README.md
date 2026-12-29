@@ -2,12 +2,12 @@
 
 # hidori
 
-候補の日を送って、みんなの都合を集め、集まる日を決める Web アプリ。<https://hidori.brightbroom.dpdns.org>
+候補の日を送って、みんなの都合を集め、集まる日を決める Web アプリ。<https://hidori.bright-broom.com>
 
 - ログインはいりません。日程の中身は端末で暗号化して預けるので、運営者にも読めません。
 - 鍵はリンクの `#` より後ろにだけあります。リンクを知っている人は中身を読めます。
 - 画面と考え方は [WARICA](https://github.com/bright-broom/warica) にそろえています。
-- 紹介ページは <https://hidori.brightbroom.dpdns.org/about>。文は `src/i18n/about.ts` にあります。
+- 紹介ページは <https://hidori.bright-broom.com/about>。文は `src/i18n/about.ts` にあります。
 
 ## 動かす
 

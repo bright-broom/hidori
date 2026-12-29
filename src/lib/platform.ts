@@ -1,6 +1,6 @@
 import { defaultLocale, isLocale, localizePath, splitLocale } from '@/i18n/locales';
 import type { CalendarEvent } from './domain/time';
-import { SITE } from './site';
+import { OLD_HOST, PUBLIC_PAGES, SITE } from './site';
 
 /*
  * iPhone・Android のアプリとして動くときだけの違いをまとめる。
@@ -91,7 +91,7 @@ function preferredLanguage() {
 function insideApp(link: string): string {
   if (!URL.canParse(link)) return '';
   const { host, pathname, search, hash } = new URL(link);
-  return host === SITE.host ? `${pathname}${search}${hash}` : '';
+  return host === SITE.host || host === OLD_HOST ? `${pathname}${search}${hash}` : '';
 }
 function go(place: string): void {
   const { pathname, search, hash } = window.location;
@@ -128,6 +128,16 @@ function openInOwnLanguage(): boolean {
   if (locale !== defaultLocale || locale === language) return false;
   go(localizePath(path, language));
   return true;
+}
+/**
+ * 前の公開先に来た人を、いまの公開先の同じページへ送る。
+ * 日程や鍵は公開先ごとにブラウザに残るので、使ったことのある人と、端末に入れて使う人は動かさない。
+ */
+export function moveToSite(used: boolean): void {
+  const { host, pathname, search, hash } = window.location;
+  if (host !== OLD_HOST || used || isInstalled()) return;
+  if (PUBLIC_PAGES.includes(splitLocale(pathname).path))
+    window.location.replace(`${SITE.origin}${pathname}${search}${hash}`);
 }
 /** 端末に入れた Web の起動時に一度だけ行うこと */
 export function startInstalled(): void {

@@ -14,9 +14,9 @@
 
 - 価格：無料。広告・アプリ内課金なし
 - カテゴリ：App Store は仕事効率化（第2：ユーティリティ）、Microsoft Store と Google Play は仕事効率化
-- プライバシーポリシー：`https://hidori.brightbroom.dpdns.org/privacy`
-- サポート：`https://hidori.brightbroom.dpdns.org/privacy#contact`
-- 紹介：`https://hidori.brightbroom.dpdns.org/about`
+- プライバシーポリシー：`https://hidori.bright-broom.com/privacy`
+- サポート：`https://hidori.bright-broom.com/privacy#contact`
+- 紹介：`https://hidori.bright-broom.com/about`
 - データの扱い：イベント名・候補・名前・回答・コメントは端末で暗号化し、鍵はサーバーに届かない。サーバーが読めるのは、期限、締め切ったか、回答の数、作成・更新の日時だけ。IP アドレスは連続操作を止めるために短く使う。広告・解析・外部の SDK はない
 - 年齢の質問：暴力・性・賭け事などはなし。利用者どうしのやり取りは「リンクを知る人だけが見る、名前・都合・コメント」がある。公開の投稿、検索、チャット、知らない人との接触はない
 
@@ -63,7 +63,7 @@ NATIVE FEATURES
 System share sheet, the system calendar editor (EventKit UI), haptics, universal links, and a copy of the list of schedules in UserDefaults.
 
 SHARED CONTENT
-There is no public feed, search, profile, chat or contact with strangers. Only people who receive the private link can see a schedule. The organizer can remove any answer or delete the whole schedule at any time. Contact: https://hidori.brightbroom.dpdns.org/privacy#contact
+There is no public feed, search, profile, chat or contact with strangers. Only people who receive the private link can see a schedule. The organizer can remove any answer or delete the whole schedule at any time. Contact: https://hidori.bright-broom.com/privacy#contact
 
 PRIVACY AND ENCRYPTION
 Names, options, answers and comments are encrypted on the device with AES-GCM before they are sent. The key exists only in the link and never reaches our server, so we cannot read them. For this reason we answer "Data Not Collected". The server can read only the deadline, whether answers are closed, the number of answers and timestamps. IP addresses are used briefly for rate limiting. The app uses only the encryption built into iOS (Web Crypto in WebKit, and HTTPS).

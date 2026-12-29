@@ -26,11 +26,15 @@
   ],
   // 毎日 3:00（日本時間）に、1年間更新のない日程を消す
   "triggers": { "crons": ["0 18 * * *"] },
-  // 公開先（https://hidori.brightbroom.dpdns.org）。使われている日程が入っているので、作り直さない
+  // 公開先（https://hidori.bright-broom.com）。使われている日程が入っているので、作り直さない。
+  // 前の公開先（dpdns.org）も止めない。理由は src/lib/site.ts の OLD_HOST
   "env": {
     "preview": {
       "name": "hidori-preview",
-      "routes": [{ "pattern": "hidori.brightbroom.dpdns.org", "custom_domain": true }],
+      "routes": [
+        { "pattern": "hidori.bright-broom.com", "custom_domain": true },
+        { "pattern": "hidori.brightbroom.dpdns.org", "custom_domain": true },
+      ],
       "workers_dev": false,
       "preview_urls": false,
       "d1_databases": [

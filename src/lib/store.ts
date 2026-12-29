@@ -104,6 +104,15 @@ export function clearDevice(keep: ReadonlySet<string>): void {
     if (name !== 'language' && !(name.startsWith('event:') && keep.has(name.slice(6))))
       remove(name);
 }
+/** このブラウザで使ったことがあるか。記録を読めないときは、あるとみなす */
+export function hasRecord(): boolean {
+  try {
+    void window.localStorage.length;
+  } catch {
+    return true;
+  }
+  return names().some((name) => name !== 'language');
+}
 /** 日程のほかにも、消すものが残っているか */
 export const hasInput = (): boolean =>
   names().some((name) => /^(?:draft|name|answer:.*)$/.test(name));

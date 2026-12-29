@@ -2,7 +2,12 @@ import { occasionNames, occasionPath } from './occasions';
 import { defaultLocale, localizePath, locales } from '@/i18n/locales';
 
 /** 公開先。ドメインを変えたらここも変える */
-export const SITE = new URL('https://hidori.brightbroom.dpdns.org');
+export const SITE = new URL('https://hidori.bright-broom.com');
+/**
+ * 2026-12-29 までの公開先。止めない。
+ * 送り終えたリンク、幹事のブラウザに残した鍵、iPhone 版 1.0、Microsoft Store 版が、いまも使っている。
+ */
+export const OLD_HOST = 'hidori.brightbroom.dpdns.org';
 /** 問い合わせ先 */
 export const CONTACT = 'toshikiii7@gmail.com';
 /** Microsoft Store の配布ページ。cid は、どこから来たかをストアの集計で見分ける印 */

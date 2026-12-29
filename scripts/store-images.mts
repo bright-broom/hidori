@@ -47,7 +47,7 @@ async function open(browser: Browser, locale: Locale, size: Size, app: boolean) 
       };
       sessionStorage.setItem('hidori:started', '1');
     `);
-    await page.route('https://hidori.brightbroom.dpdns.org/api/**', async (route) => {
+    await page.route('https://hidori.bright-broom.com/api/**', async (route) => {
       const response = await route.fetch({ url: base + new URL(route.request().url()).pathname });
       const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
       await route.fulfill({ response, headers: { ...response.headers(), ...cors } });
