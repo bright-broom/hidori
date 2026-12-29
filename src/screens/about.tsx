@@ -1,6 +1,7 @@
-import { Fragment } from 'react';
 import Link from 'next/link';
 import { AnswerSample, SampleProvider, SealedSample } from '@/components/about-demo';
+import { OccasionLinks } from '@/components/occasion-links';
+import { Phrases } from '@/components/phrases';
 import { Footer, Shell } from '@/components/shell';
 import { BigDate, DateTile } from '@/components/slots';
 import { Actions, Button, Panel } from '@/components/ui';
@@ -9,15 +10,6 @@ import type { I18n } from '@/i18n/create';
 import { MICROSOFT_STORE } from '@/lib/site';
 
 const slot = (date: string) => ({ id: date, date, time: '19:00', text: '' });
-
-/** 言葉のまとまりごとに改行する。英語の単語の間は空ける */
-const Phrases = ({ text }: { text: readonly string[] }) =>
-  text.map((phrase, index) => (
-    <Fragment key={phrase}>
-      {index > 0 && /[a-z.]$/i.test(text[index - 1]) && ' '}
-      <span className="inline-block">{phrase}</span>
-    </Fragment>
-  ));
 
 /** 紹介ページ。何ができるかを、本物の部品を触って確かめてもらう */
 export function AboutScreen({ messages: m, t, href, locale }: I18n) {
@@ -154,6 +146,11 @@ export function AboutScreen({ messages: m, t, href, locale }: I18n) {
                 ))}
               </dl>
             </Panel>
+          </section>
+
+          <section className="flex flex-col gap-g4">
+            <h2 className="text-title font-extrabold">{text.occasions}</h2>
+            <OccasionLinks locale={locale} href={href} />
           </section>
 
           <section className="flex flex-col items-end gap-g4 text-end">

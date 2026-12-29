@@ -42,7 +42,8 @@ test('someone who received a link can find out what hidori is, and come back', a
 test('search engines are told which pages exist, and schedules stay out', async ({ request }) => {
   const sitemap = await (await request.get('/sitemap.xml')).text();
   const urls = [...sitemap.matchAll(/<loc>([^<]+)/g)].map(([, url]) => new URL(url).pathname);
-  expect(urls.sort()).toEqual(['/', '/about', '/en', '/en/about', '/en/privacy', '/privacy']);
+  const pages = ['', '/about', '/privacy', '/for/drinks', '/for/reunion', '/for/club'];
+  expect(urls.sort()).toEqual(pages.flatMap((path) => [path || '/', `/en${path}`]).sort());
   expect(await (await request.get('/robots.txt')).text()).toContain('/sitemap.xml');
   for (const path of urls) {
     const page = await request.get(path);

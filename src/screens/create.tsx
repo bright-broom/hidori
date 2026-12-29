@@ -22,12 +22,14 @@ import { createSchedule, errorCode, type ErrorCode } from '@/lib/api';
 import { newId, newSecret } from '@/lib/crypto';
 import { deviceZone, firstDate, isPast, today, usualDeadline } from '@/lib/domain/time';
 import { LIMITS } from '@/lib/domain/types';
+import { isOccasion, occasions } from '@/lib/occasions';
 import { canShare, publicOrigin, shareText } from '@/lib/platform';
 import { clearDraft, loadDraft, saveDraft, saveEvent, type Draft } from '@/lib/store';
 
 export function CreateScreen() {
   const i18n = useI18n();
   const { messages: m, t, href, day, from } = i18n;
+  const { presets } = m.create;
   const [draft, setDraft] = useState<Draft | null>(null);
   const [options, setOptions] = useState(false);
   const [state, setState] = useState<'idle' | 'sending' | ErrorCode>('idle');
@@ -40,6 +42,10 @@ export function CreateScreen() {
     // 印のない前の下書きでも、「なし」は自分で選んだもの。過ぎた期限は決め直す
     const ownDeadline =
       !!saved && (saved.deadline ? !!saved.ownDeadline && saved.deadline >= now : true);
+    const wanted = new URLSearchParams(window.location.search).get('for') ?? '';
+    // 用途別のページから来たら、名前と時刻を入れておく。作りかけがあれば、そちらを残す
+    const preset = isOccasion(wanted) && !saved?.title && !slots.length ? wanted : null;
+    if (wanted) window.history.replaceState(null, '', window.location.pathname);
     setDraft({
       title: '',
       memo: '',
@@ -49,8 +55,9 @@ export function CreateScreen() {
       ownDeadline,
       deadline: ownDeadline ? saved.deadline : usualDeadline(slots, now),
       slots,
+      ...(preset && { title: presets[preset], times: occasions[preset].times }),
     });
-  }, []);
+  }, [presets]);
   if (!draft)
     return (
       <Shell>

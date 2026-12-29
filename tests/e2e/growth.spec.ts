@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { answer, create, device, mark } from './helpers';
+import { inspect } from './inspect';
+import { answer, copied, create, device, mark } from './helpers';
 
 test('a typed event name survives the shortcuts', async ({ page }) => {
   await page.goto('/');
@@ -56,4 +57,37 @@ test('one press creates the schedule and opens the share sheet with the link', a
   const shared = await page.evaluate(() => window.sessionStorage.getItem('shared'));
   expect(shared).toContain('チーム新年会の都合を教えてください。');
   expect(shared).toContain(link);
+});
+
+test('each occasion page starts a schedule with its name and time', async ({ page }) => {
+  for (const [path, name, time] of [
+    ['drinks', '飲み会', '19:00'],
+    ['reunion', '同窓会', '18:00'],
+    ['club', '練習', '13:00'],
+  ]) {
+    await page.goto(`/for/${path}`);
+    await inspect(page, path);
+    await page.getByRole('link', { name: 'この内容で始める' }).first().click();
+    await expect(page.getByLabel('イベント名').filter({ visible: true })).toHaveValue(name);
+    await expect(page.getByRole('button', { name: time, exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page).toHaveURL(/\/$/);
+  }
+  const typed = page.getByLabel('イベント名').filter({ visible: true });
+  await typed.fill('作りかけの会');
+  await page.goto('/?for=drinks');
+  await expect(typed).toHaveValue('作りかけの会');
+});
+test('the English occasion pages have no Japanese, and messages can be copied', async ({
+  page,
+}) => {
+  for (const path of ['drinks', 'reunion', 'club']) {
+    await page.goto(`/en/for/${path}`);
+    await inspect(page, `${path} in English`);
+    expect(await page.locator('body').innerText()).not.toMatch(/[ぁ-んァ-ヶ一-龠]/);
+  }
+  await page.goto('/for/drinks');
+  expect(await copied(page, '「まだの人への催促」をコピー')).toContain('明日で締め切ります');
 });

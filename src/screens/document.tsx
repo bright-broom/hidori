@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
+import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { ConfirmProvider } from '@/components/ui/confirm';
 import { Startup } from '@/components/startup';
@@ -13,6 +14,9 @@ import { AboutScreen } from './about';
 import { languageUrls, PUBLIC_PAGES, SITE } from '@/lib/site';
 import { CreateScreen } from './create';
 import { EventScreen } from './event';
+import { isOccasion, occasionNames, occasionPath, type Occasion } from '@/lib/occasions';
+import { occasionText } from '@/i18n/occasions';
+import { OccasionScreen } from './occasion';
 import { ListScreen } from './list';
 import { PrivacyScreen } from './privacy';
 import '@/app/globals.css';
@@ -138,5 +142,27 @@ export const aboutPage = definePage(
   (i18n) => <AboutScreen {...i18n} />,
   ({ locale }) => aboutText[locale],
 );
+const occasionPages = Object.fromEntries(
+  occasionNames.map((occasion) => [
+    occasion,
+    definePage(
+      occasionPath(occasion),
+      (i18n) => <OccasionScreen {...i18n} occasion={occasion} />,
+      ({ locale }) => occasionText[locale][occasion],
+    ),
+  ]),
+) as Record<Occasion, ReturnType<typeof definePage>>;
+type OccasionProps = { params: Promise<{ locale?: string; occasion: string }> };
+const pageOf = async ({ params }: OccasionProps) => {
+  const { occasion } = await params;
+  if (!isOccasion(occasion)) notFound();
+  return occasionPages[occasion];
+};
+/** 用途別の紹介ページをまとめて出す */
+export const occasionPage = {
+  generateStaticParams: () => occasionNames.map((occasion) => ({ occasion })),
+  Page: async (props: OccasionProps) => (await pageOf(props)).Page(props),
+  generateMetadata: async (props: OccasionProps) => (await pageOf(props)).generateMetadata(props),
+};
 export const localeParams = () =>
   locales.filter(({ code }) => code !== defaultLocale).map(({ code }) => ({ locale: code }));

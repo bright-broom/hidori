@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { aboutText } from '../../src/i18n/about';
 import { en } from '../../src/i18n/messages/en';
 import { ja } from '../../src/i18n/messages/ja';
+import { occasionShared, occasionText } from '../../src/i18n/occasions';
 import { storeText } from '../../src/i18n/store';
 
 /** 複数形の形（one / other）は言語ごとに違ってよいので、差し込む語だけを比べる */
@@ -17,6 +18,8 @@ function shape(value: unknown, path = ''): [string, string][] {
 test('every language has the same messages and placeholders', () => {
   assert.deepEqual(shape(en), shape(ja));
   assert.deepEqual(shape(aboutText.en), shape(aboutText.ja));
+  assert.deepEqual(shape(occasionShared.en), shape(occasionShared.ja));
+  assert.deepEqual(Object.keys(occasionText.en), Object.keys(occasionText.ja));
   for (const [path] of shape(ja)) assert.ok(path);
 });
 test('no message is empty', () => {

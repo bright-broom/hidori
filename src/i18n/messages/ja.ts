@@ -15,6 +15,8 @@ export const ja = {
     notifications: '通知',
     skip: '本文へ移動',
     loading: '日程を開いています',
+    copy: 'コピー',
+    copyNamed: '「{name}」をコピー',
     copied: 'コピーしました',
     copyFailed: 'コピーできませんでした',
     saved: '保存しました',
@@ -46,6 +48,8 @@ export const ja = {
     lead: '候補の日を選んで送ります。ログインはいりません。',
     name: 'イベント名',
     namePlaceholder: '例：チーム新年会',
+    /** 用途別のページから始めたときのイベント名 */
+    presets: { drinks: '飲み会', reunion: '同窓会', club: '練習' },
     meal: 'ごはん',
     trip: '旅行',
     meeting: '会議',
