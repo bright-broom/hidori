@@ -75,7 +75,7 @@ test('English covers the whole flow without Japanese text', async ({ page, brows
     await inspect(target, name);
   };
   await japanese(page, 'create');
-  await page.getByRole('button', { name: 'Send the link' }).click();
+  await page.getByRole('button', { name: /^(?:Send the link|Create schedule)$/ }).click();
   await expect(page.getByRole('heading', { name: 'No answers yet' })).toBeVisible();
   await japanese(page, 'empty');
   const guest = await device(browser, page, { locale: 'en-US', timezoneId: 'America/New_York' });

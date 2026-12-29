@@ -27,6 +27,8 @@ export function createI18n(locale: Locale, messages: Messages) {
     fullDay,
     from,
     month: (month: string) => formatDate(`${month}-01`, { year: 'numeric', month: 'long' }),
+    /** 年を付けない月の名前 */
+    monthName: (month: string) => formatDate(`${month}-01`, { month: 'long' }),
     slot: ({ date, time, text }: Slot) => (date ? `${fullDay(date)} ${from(time)}` : text),
     /** 日曜（0）から土曜（6）までの曜日 */
     weekdays: Array.from({ length: 7 }, (_, index) => weekday(`2027-01-0${index + 3}`)),

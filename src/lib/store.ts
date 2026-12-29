@@ -20,6 +20,8 @@ export type Draft = {
   readonly title: string;
   readonly memo: string;
   readonly deadline: string;
+  /** 期限を自分で決めた。決めていなければ、候補に合わせて動かす */
+  readonly ownDeadline?: boolean;
   readonly minutes: number;
   readonly slots: readonly Slot[];
   readonly times: readonly string[];

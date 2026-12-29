@@ -30,6 +30,8 @@
   --color-no: var(--c-no);
   --color-line: var(--c-line);
   --color-muted: var(--c-muted);
+  --color-sunday: var(--c-sunday);
+  --color-saturday: var(--c-saturday);
   --font-sans: var(--app-font);
   --text-*: initial;
   --text-note: 0.8125rem;

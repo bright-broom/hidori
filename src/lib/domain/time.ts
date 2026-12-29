@@ -43,6 +43,19 @@ export function addDays(date: string, days: number): string {
   next.setUTCDate(next.getUTCDate() + days);
   return next.toISOString().slice(0, 10);
 }
+/** いちばん早い候補の日。日付のない候補だけなら空 */
+export const firstDate = (slots: readonly Slot[]): string =>
+  slots
+    .map(({ date }) => date)
+    .filter(Boolean)
+    .toSorted()[0] ?? '';
+/** 自分で決めていないときの回答期限。1週間後か、最初の候補の前の日の、早いほう */
+export function usualDeadline(slots: readonly Slot[], now: string): string {
+  const week = addDays(now, 7);
+  const first = firstDate(slots);
+  if (!first || first > week) return week;
+  return first > now ? addDays(first, -1) : now;
+}
 /** 期限の日が終わる時点 */
 export const deadlineAt = (plan: Pick<Plan, 'deadline' | 'zone'>): number | null =>
   plan.deadline ? instant(addDays(plan.deadline, 1), '', plan.zone) : null;
@@ -63,6 +76,15 @@ export function monthDays(month: string, weekStart: number): { blanks: number; d
     blanks: (first - weekStart + 7) % 7,
     days: Array.from({ length: count }, (_, day) => `${month}-${pad(day + 1)}`),
   };
+}
+/**
+ * カレンダーに並べる日。月末は選べる日が少ないので、今週から4週間を続けて出す
+ */
+export function shownDays(month: string, now: string): { blanks: number; days: string[] } {
+  const whole = monthDays(month, 0);
+  if (!now.startsWith(month) || whole.days.length - Number(now.slice(8)) >= 10) return whole;
+  const start = addDays(now, -new Date(`${now}T00:00:00Z`).getUTCDay());
+  return { blanks: 0, days: Array.from({ length: 28 }, (_, index) => addDays(start, index)) };
 }
 export function addMonths(month: string, count: number): string {
   const [year, index] = month.split('-').map(Number);

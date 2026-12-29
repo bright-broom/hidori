@@ -104,6 +104,31 @@ export function PeopleView(props: Props) {
   );
 }
 
+/** 回答に添えられたコメント。参加者には、見えると伝えてから書いてもらったものだけを出す */
+export function Comments({ data }: Pick<EventProps, 'data'>) {
+  const { messages: m } = useI18n();
+  const shown = data.answers.flatMap((answer, index) =>
+    answer.comment && (data.admin || answer.open) ? [{ ...answer, index }] : [],
+  );
+  if (!shown.length) return null;
+  return (
+    <Panel className="flex flex-col gap-g3">
+      <SectionTitle title={m.decided.comments} />
+      <ul className="flex flex-col gap-g3">
+        {shown.map(({ id, name, comment, index }) => (
+          <li key={id} className="flex gap-g3">
+            <Avatar name={name} index={index} className="size-[2.125rem] text-base" />
+            <div className="min-w-0 leading-snug">
+              <p className="font-bold wrap-anywhere">{name}</p>
+              <p className="text-note wrap-anywhere">{comment}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
 /** 決定のあとの「参加する人」。都合ごとに名前を並べる */
 export function Attendance({
   groups,

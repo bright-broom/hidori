@@ -22,6 +22,8 @@ export type Plan = {
 export type AnswerInput = {
   readonly name: string;
   readonly comment: string;
+  /** コメントを参加者にも見せる。印のない前からの回答は、幹事だけに見せる */
+  readonly open?: boolean;
   readonly marks: Marks;
 };
 export type Answer = AnswerInput & { readonly id: string };

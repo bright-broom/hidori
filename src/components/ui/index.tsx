@@ -301,12 +301,24 @@ export function StarButton({
   );
 }
 /** カレンダーの1日 */
+/** 休みの日の色。日曜と祝日は同じ色にする */
+export type DayTone = 'sunday' | 'saturday' | '';
+const dayTones: Record<DayTone, string> = {
+  sunday: 'text-sunday',
+  saturday: 'text-saturday',
+  '': '',
+};
 export function DayButton({
   selected,
   label,
+  tone = '',
   children,
   ...props
-}: Omit<ComponentProps<'button'>, 'className'> & { selected: boolean; label: string }) {
+}: Omit<ComponentProps<'button'>, 'className'> & {
+  selected: boolean;
+  label: string;
+  tone?: DayTone;
+}) {
   return (
     <button
       {...props}
@@ -315,7 +327,7 @@ export function DayButton({
       aria-label={label}
       className={cn(
         'h-11 w-full max-w-11 justify-self-center rounded-control transition-colors duration-120 disabled:text-line',
-        selected ? 'bg-accent font-extrabold' : 'font-medium',
+        selected ? 'bg-accent font-extrabold' : cn('font-medium', dayTones[tone]),
       )}
     >
       {children}
@@ -324,10 +336,12 @@ export function DayButton({
 }
 export function WeekdayButton({
   label,
+  tone = '',
   children,
   onClick,
 }: {
   label: string;
+  tone?: DayTone;
   children: ReactNode;
   onClick: () => void;
 }) {
@@ -336,7 +350,7 @@ export function WeekdayButton({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="h-11 text-note text-muted"
+      className={cn('h-11 text-note', dayTones[tone] || 'text-muted')}
     >
       {children}
     </button>

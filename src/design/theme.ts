@@ -20,6 +20,10 @@ export const palette = {
   no: '#CFBF8D',
   line: '#A89F87',
   muted: '#544C39',
+  /** 日曜と祝日 */
+  sunday: '#A8281E',
+  /** 土曜 */
+  saturday: '#1F4E8C',
 } as const;
 
 /** 人を見分ける8色。名前か頭文字を必ず添える */

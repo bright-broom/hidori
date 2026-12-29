@@ -3,14 +3,14 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { CalendarPlus, Link2 } from 'lucide-react';
 import { DateCard } from '@/components/brand';
-import { Column, Footer, SendLabel, Split, useCopy, useSend } from '@/components/shell';
+import { Column, Footer, Invite, SendLabel, Split, useCopy, useSend } from '@/components/shell';
 import { BigDate, useTimes } from '@/components/slots';
 import { Actions, Button, PageTitle, Panel, SectionTitle, Sheet } from '@/components/ui';
 import { useConfirm } from '@/components/ui/confirm';
 import { useI18n } from '@/i18n/context';
 import { calendarEvent, calendarFile, endTime, googleCalendarUrl } from '@/lib/domain/time';
 import { addToCalendar, isApp, publicOrigin } from '@/lib/platform';
-import { Attendance } from './people';
+import { Attendance, Comments } from './people';
 import type { EventProps } from './types';
 
 /** LINE・Facebook・Instagram などの中で開くブラウザ */
@@ -126,6 +126,7 @@ export function DecidedView({ id, data, show, change }: EventProps) {
           </Panel>
         )}
         {people}
+        <Comments data={data} />
         {answers.length > 0 && (
           <Actions>
             <Button variant="outline" onClick={() => show('result')}>
@@ -134,6 +135,7 @@ export function DecidedView({ id, data, show, change }: EventProps) {
           </Actions>
         )}
         <p className="text-end text-note text-muted">{m.decided.guestNote}</p>
+        <Invite />
         <Footer />
       </Column>
     );
@@ -162,7 +164,12 @@ export function DecidedView({ id, data, show, change }: EventProps) {
             </Actions>
           </Panel>
         }
-        side={people}
+        side={
+          <>
+            {people}
+            <Comments data={data} />
+          </>
+        }
       />
       <Actions>
         <Button variant="quiet" size="sm" onClick={() => show('settings')}>

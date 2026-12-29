@@ -15,7 +15,7 @@ export async function create(
       .getByRole('button', { name: new RegExp(`^\\d+/${day}（`) })
       .first()
       .click();
-  await page.getByRole('button', { name: 'リンクを送る' }).click();
+  await page.getByRole('button', { name: /^(?:リンクを送る|日程を作る)$/ }).click();
   await expect(page.getByRole('heading', { name: 'まだ回答がありません' })).toBeVisible();
   // 公開先で試したときに、作った日程だけを後で消せるように控える
   if (process.env.CREATED_LOG)

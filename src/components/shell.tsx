@@ -2,10 +2,10 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { CalendarDays, Check, Copy, Send } from 'lucide-react';
+import { CalendarDays, CalendarPlus, Check, Copy, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { BrandIcon } from '@/components/brand';
-import { Actions, Button, Sheet, Tap } from '@/components/ui';
+import { Actions, Button, Panel, Sheet, Tap } from '@/components/ui';
 import { useI18n } from '@/i18n/context';
 import { localizePath, locales, splitLocale } from '@/i18n/locales';
 import { canShare, rememberLanguage, shareText } from '@/lib/platform';
@@ -240,6 +240,24 @@ export function useCopy() {
       toast.error(messages.common.copyFailed);
     }
   };
+}
+/** 答え終わった参加者に、自分でも作れることを伝える。答える前の画面には出さない */
+export function Invite() {
+  const { messages: m, href } = useI18n();
+  return (
+    <Panel className="mt-g3 flex flex-col gap-g2">
+      <h2 className="text-head font-extrabold">{m.invite.title}</h2>
+      <p className="text-note text-muted">{m.invite.text}</p>
+      <Actions>
+        <Button asChild variant="soft">
+          <Link href={href('/')}>
+            <CalendarPlus className="size-[1.125rem]" aria-hidden="true" />
+            {m.invite.action}
+          </Link>
+        </Button>
+      </Actions>
+    </Panel>
+  );
 }
 /** 画面の下に置く案内。はじめて来た参加者が、何のアプリかを確かめられるようにする */
 export function Footer({ about = true }: { about?: boolean }) {

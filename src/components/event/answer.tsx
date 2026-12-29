@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { ArrowRight, ChevronRight } from 'lucide-react';
-import { Column, Footer } from '@/components/shell';
+import { Column, Footer, Invite } from '@/components/shell';
 import { DateTile, useTimes } from '@/components/slots';
 import {
   Actions,
@@ -96,6 +96,8 @@ export function AnswerView({
     return { name: source.name, comment: source.comment, marks: source.marks };
   });
   const [state, setState] = useState<'idle' | 'sending' | ErrorCode>('idle');
+  // 幹事がほかの人の回答を直すときは、コメントの見せ方を変えない
+  const open = own || !!current?.open;
   const left = unanswered(plan, input);
   const name = input.name.trim();
   const same = answers.some((answer) => answer.name === name && answer.id !== target);
@@ -118,6 +120,7 @@ export function AnswerView({
       await onSend({
         name,
         comment: input.comment.trim(),
+        open,
         marks: Object.fromEntries(plan.slots.map((slot) => [slot.id, input.marks[slot.id]])),
       });
       if (own) {
@@ -222,7 +225,11 @@ export function AnswerView({
                 ))}
               </ul>
             </div>
-            <Field id="comment" label={m.answer.comment} hint={m.common.optional}>
+            <Field
+              id="comment"
+              label={m.answer.comment}
+              hint={open ? m.answer.commentHint : m.common.optional}
+            >
               <TextInput
                 id="comment"
                 maxLength={LIMITS.comment}
@@ -268,6 +275,7 @@ export function AnswerView({
 
 export function SentView({ data, mine, show }: EventProps) {
   const { messages: m, t } = useI18n();
+  const times = useTimes(data.plan);
   const index = data.answers.findIndex(({ id }) => id === mine);
   const answer = data.answers[index];
   const labels: Record<Mark, string> = { 2: m.answer.yes, 1: m.answer.maybe, 0: m.answer.no };
@@ -290,7 +298,12 @@ export function SentView({ data, mine, show }: EventProps) {
               return (
                 <li key={slot.id} className="flex items-center justify-between gap-g3 py-0.5">
                   {slot.date ? (
-                    <DateTile slot={slot} start />
+                    <span className="flex min-w-0 flex-wrap items-center gap-x-g3">
+                      <DateTile slot={slot} start />
+                      {times.of(slot) && (
+                        <span className="text-note text-muted">{times.of(slot)}</span>
+                      )}
+                    </span>
                   ) : (
                     <span className="min-w-0 py-2 font-bold wrap-anywhere">{slot.text}</span>
                   )}
@@ -314,6 +327,7 @@ export function SentView({ data, mine, show }: EventProps) {
         </Button>
       </Actions>
       <p className="text-end text-note text-muted">{m.sent.note}</p>
+      <Invite />
     </Column>
   );
 }

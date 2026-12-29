@@ -11,15 +11,18 @@ import {
   Tap,
   TextInput,
   WeekdayButton,
+  type DayTone,
 } from '@/components/ui';
 import { useI18n } from '@/i18n/context';
 import { newId } from '@/lib/crypto';
+import { isHoliday } from '@/lib/domain/holidays';
 import { compareSlots } from '@/lib/domain/plan';
-import { addMonths, isPast, monthDays, today } from '@/lib/domain/time';
+import { addMonths, isPast, shownDays, today } from '@/lib/domain/time';
 import { LIMITS, type Slot } from '@/lib/domain/types';
 import { DateTile } from './slots';
 
 const TIMES = ['', '13:00', '18:00', '19:00'];
+const DAY_AND_NIGHT = ['13:00', '19:00'];
 
 export function DatePicker({
   slots,
@@ -38,14 +41,31 @@ export function DatePicker({
   onTimes: (times: string[]) => void;
   onOther?: () => void;
 }) {
-  const { messages: m, t, month: monthName, weekdays, fullDay, from, slot: slotName } = useI18n();
+  const {
+    locale,
+    messages: m,
+    t,
+    month: fullMonth,
+    monthName,
+    weekdays,
+    day: shortDay,
+    fullDay,
+    from,
+    slot: slotName,
+  } = useI18n();
   const now = today();
   const [month, setMonth] = useState(() => {
     const first = slots.find(({ date }) => date >= now)?.date ?? now;
     return first.slice(0, 7);
   });
   const [editing, setEditing] = useState<Slot | null>(null);
-  const { blanks, days } = monthDays(month, 0);
+  const { blanks, days } = shownDays(month, now);
+  const lastMonth = days[days.length - 1].slice(0, 7);
+  // 土日と祝日の色分けは日本の習慣なので、日本語のときだけ付ける
+  const japanese = locale === 'ja';
+  const holiday = (date: string) => japanese && isHoliday(date);
+  const weekdayTone = (index: number): DayTone =>
+    !japanese ? '' : index === 0 ? 'sunday' : index === 6 ? 'saturday' : '';
   const picked = new Set(slots.map(({ date }) => date));
 
   /** 選んだ時刻がどれも過ぎている日は、候補にできない */
@@ -87,9 +107,22 @@ export function DatePicker({
           else if (times.length > 1) onTimes(times.filter((item) => item !== time));
         }}
       />
+      <div className="flex items-center justify-between gap-g3">
+        <p className="text-note text-muted">{m.create.timesNote}</p>
+        <Button
+          variant="outline"
+          size="sm"
+          className="shrink-0 px-3"
+          onClick={() => onTimes(DAY_AND_NIGHT)}
+        >
+          {m.create.dayAndNight}
+        </Button>
+      </div>
       <div className="flex items-center justify-between">
         <strong className="text-head font-extrabold" aria-live="polite">
-          {monthName(month)}
+          {lastMonth === month
+            ? fullMonth(month)
+            : t(m.create.monthSpan, { from: monthName(month), to: monthName(lastMonth) })}
         </strong>
         <span className="-me-2.5 flex">
           <Button
@@ -118,6 +151,7 @@ export function DatePicker({
           <WeekdayButton
             key={weekday}
             label={t(m.create.allOfWeekday, { weekday })}
+            tone={weekdayTone(index)}
             onClick={() => {
               const dates = days.filter((date, day) => (blanks + day) % 7 === index && !past(date));
               if (dates.length) toggle(dates);
@@ -129,15 +163,19 @@ export function DatePicker({
         {Array.from({ length: blanks }, (_, index) => (
           <span key={index} />
         ))}
-        {days.map((date) => (
+        {days.map((date, index) => (
           <DayButton
             key={date}
             selected={picked.has(date)}
-            label={fullDay(date)}
+            label={holiday(date) ? t(m.create.holiday, { day: fullDay(date) }) : fullDay(date)}
+            tone={holiday(date) ? 'sunday' : weekdayTone((blanks + index) % 7)}
             disabled={past(date) && !picked.has(date)}
             onClick={() => toggle([date])}
           >
-            {Number(date.slice(8))}
+            {/* 続けて出した翌月は、月の変わり目が分かるようにする */}
+            {lastMonth !== month && date === `${lastMonth}-01`
+              ? shortDay(date)
+              : Number(date.slice(8))}
           </DayButton>
         ))}
       </div>
@@ -195,6 +233,21 @@ export function DatePicker({
           >
             {m.common.remove}
           </Button>
+          {editing?.date && (
+            <Button
+              variant="outline"
+              disabled={slots.some(
+                ({ date, time }) => date === editing.date && time === editing.time,
+              )}
+              className="disabled:opacity-40"
+              onClick={() => {
+                change([...slots, { ...editing, id: newId() }]);
+                setEditing(null);
+              }}
+            >
+              {m.create.addTime}
+            </Button>
+          )}
           {editing?.date && (
             <Button
               onClick={() => {

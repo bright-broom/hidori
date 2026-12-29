@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readAnswer, readPlan, tally, ties, unanswered } from '../../src/lib/domain/plan';
+import { isHoliday } from '../../src/lib/domain/holidays';
 import * as time from '../../src/lib/domain/time';
 import type { Answer, Mark, Plan } from '../../src/lib/domain/types';
 
@@ -122,4 +123,45 @@ test('a time that has already passed today is not offered, an all-day option sti
   assert.equal(past('2026-12-28', ''), false);
   assert.equal(past('2026-12-27', ''), true);
   assert.equal(past('2026-12-29', '13:00'), false);
+});
+
+test('the usual deadline never falls after the first option', () => {
+  const now = '2026-12-29';
+  const usual = (...dates: string[]) =>
+    time.usualDeadline(
+      dates.map((date) => slot(date, date)),
+      now,
+    );
+  assert.equal(usual(), '2027-01-05');
+  assert.equal(usual('2027-02-01'), '2027-01-05');
+  assert.equal(usual('2027-01-09', '2027-01-02'), '2027-01-01');
+  assert.equal(usual('2026-12-30'), '2026-12-29');
+  assert.equal(usual('2026-12-29'), '2026-12-29');
+});
+test('the end of a month continues into the next one', () => {
+  const end = time.shownDays('2026-12', '2026-12-29');
+  assert.deepEqual([end.blanks, end.days[0], end.days.at(-1)], [0, '2026-12-27', '2027-01-23']);
+  assert.equal(time.shownDays('2026-12', '2026-12-10').days.length, 31);
+  assert.equal(time.shownDays('2027-01', '2026-12-29').days.length, 31);
+});
+test('Japanese holidays include substitutes and days between holidays', () => {
+  const year = (value: number) => {
+    const days: string[] = [];
+    for (let date = `${value}-01-01`; date.startsWith(`${value}`); date = time.addDays(date, 1))
+      if (isHoliday(date)) days.push(date.slice(5));
+    return days.join(' ');
+  };
+  // 内閣府の「国民の祝日」と同じ
+  assert.equal(
+    year(2026),
+    '01-01 01-12 02-11 02-23 03-20 04-29 05-03 05-04 05-05 05-06 07-20 08-11 09-21 09-22 09-23 10-12 11-03 11-23',
+  );
+  assert.equal(
+    year(2027),
+    '01-01 01-11 02-11 02-23 03-21 03-22 04-29 05-03 05-04 05-05 07-19 08-11 09-20 09-23 10-11 11-03 11-23',
+  );
+});
+test('only comments written knowing everyone sees them are marked as open', () => {
+  assert.equal(readAnswer('1', { name: 'A', comment: 'x' })?.open, false);
+  assert.equal(readAnswer('1', { name: 'A', comment: 'x', open: true })?.open, true);
 });

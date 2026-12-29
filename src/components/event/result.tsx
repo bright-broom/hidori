@@ -22,20 +22,18 @@ import { tally, ties, type Tally } from '@/lib/domain/plan';
 import type { Answer, Mark, Slot } from '@/lib/domain/types';
 import { publicOrigin, tick } from '@/lib/platform';
 import { cn } from '@/lib/utils';
-import { PeopleCard } from './people';
+import { invitationText } from './invitation';
+import { Comments, PeopleCard } from './people';
 import type { EventProps } from './types';
 
 /** この人数から、△×の人をアイコンではなく人数で出す */
 const CROWDED = 8;
 
 function useInvitation({ id, data }: Pick<EventProps, 'id' | 'data'>) {
-  const { messages: m, t, href, fullDay } = useI18n();
+  const i18n = useI18n();
+  const { href } = i18n;
   const link = () => `${publicOrigin()}${href(`/e/${id}`)}${window.location.hash}`;
-  const text = [
-    t(m.send.text, { title: data.plan.title }),
-    ...(data.plan.deadline ? [t(m.send.textUntil, { day: fullDay(data.plan.deadline) })] : []),
-  ].join('\n');
-  return { link, text };
+  return { link, text: invitationText(i18n, data.plan) };
 }
 function ShareButtons({
   strong = false,
@@ -292,6 +290,7 @@ export function ResultView(
         </PageTitle>
         {hero}
         {list}
+        <Comments data={data} />
         {canAnswer && (
           <Actions>
             <Button onClick={() => show('answer')}>

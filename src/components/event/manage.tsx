@@ -18,6 +18,7 @@ import {
 import { useConfirm } from '@/components/ui/confirm';
 import { useI18n } from '@/i18n/context';
 import { newId } from '@/lib/crypto';
+import { firstDate } from '@/lib/domain/time';
 import { LIMITS, type Slot } from '@/lib/domain/types';
 import { commonTime } from '@/components/slots';
 import type { EventProps } from './types';
@@ -213,7 +214,11 @@ export function EditDetails({ data, show, change }: EventProps) {
           />
         </Field>
       </Panel>
-      <OptionFields value={value} onChange={(patch) => setValue({ ...value, ...patch })} />
+      <OptionFields
+        value={value}
+        first={firstDate(plan.slots)}
+        onChange={(patch) => setValue({ ...value, ...patch })}
+      />
       <SaveRow
         disabled={!value.title.trim() || saving}
         onCancel={() => show('settings')}

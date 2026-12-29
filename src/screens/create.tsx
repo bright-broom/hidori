@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Briefcase, Plane, Utensils } from 'lucide-react';
 import { DatePicker } from '@/components/date-picker';
+import { invitationText } from '@/components/event/invitation';
 import { AddField, OptionFields } from '@/components/options';
 import { Footer, Loading, Shell, Split, Steps } from '@/components/shell';
 import { commonTime } from '@/components/slots';
@@ -19,12 +20,14 @@ import {
 import { useI18n } from '@/i18n/context';
 import { createSchedule, errorCode, type ErrorCode } from '@/lib/api';
 import { newId, newSecret } from '@/lib/crypto';
-import { addDays, deviceZone, isPast, today } from '@/lib/domain/time';
+import { deviceZone, firstDate, isPast, today, usualDeadline } from '@/lib/domain/time';
 import { LIMITS } from '@/lib/domain/types';
+import { canShare, publicOrigin, shareText } from '@/lib/platform';
 import { clearDraft, loadDraft, saveDraft, saveEvent, type Draft } from '@/lib/store';
 
 export function CreateScreen() {
-  const { messages: m, t, href, day, from } = useI18n();
+  const i18n = useI18n();
+  const { messages: m, t, href, day, from } = i18n;
   const [draft, setDraft] = useState<Draft | null>(null);
   const [options, setOptions] = useState(false);
   const [state, setState] = useState<'idle' | 'sending' | ErrorCode>('idle');
@@ -33,14 +36,19 @@ export function CreateScreen() {
   useEffect(() => {
     const now = today();
     const saved = loadDraft();
+    const slots = (saved?.slots ?? []).filter(({ date, time }) => !date || !isPast(date, time));
+    // 印のない前の下書きでも、「なし」は自分で選んだもの。過ぎた期限は決め直す
+    const ownDeadline =
+      !!saved && (saved.deadline ? !!saved.ownDeadline && saved.deadline >= now : true);
     setDraft({
       title: '',
       memo: '',
       minutes: 120,
       times: ['19:00'],
       ...saved,
-      deadline: saved && saved.deadline < now ? '' : (saved?.deadline ?? addDays(now, 7)),
-      slots: (saved?.slots ?? []).filter(({ date, time }) => !date || !isPast(date, time)),
+      ownDeadline,
+      deadline: ownDeadline ? saved.deadline : usualDeadline(slots, now),
+      slots,
     });
   }, []);
   if (!draft)
@@ -51,6 +59,7 @@ export function CreateScreen() {
     );
   function update(patch: Partial<Draft>) {
     const next = { ...draft!, ...patch };
+    if (!next.ownDeadline) next.deadline = usualDeadline(next.slots, today());
     setDraft(next);
     saveDraft(next);
   }
@@ -80,6 +89,11 @@ export function CreateScreen() {
     }
     saveEvent(id, { key, admin, title, deadline });
     clearDraft();
+    // 1回押すだけで送れるようにする。開けなかったときは、次の画面のボタンから送れる
+    if (canShare())
+      await shareText(
+        `${invitationText(i18n, { title, deadline })}\n${publicOrigin()}${href(`/e/${id}`)}#${key}`,
+      );
     // 日程のページは番号ごとの書き出しを持たないので、ページごと移る
     window.location.assign(href(`/e/${id}#${key}`));
   }
@@ -89,7 +103,7 @@ export function CreateScreen() {
     : draft.slots.length
       ? ''
       : m.create.needSlot;
-  const kinds = [
+  const kinds: readonly { label: string; icon: typeof Utensils }[] = [
     { label: m.create.meal, icon: Utensils },
     { label: m.create.trip, icon: Plane },
     { label: m.create.meeting, icon: Briefcase },
@@ -108,7 +122,13 @@ export function CreateScreen() {
         {options ? (
           <>
             <PageTitle title={m.options.title}>{m.options.lead}</PageTitle>
-            <OptionFields value={draft} onChange={update} />
+            <OptionFields
+              value={draft}
+              first={firstDate(draft.slots)}
+              onChange={(patch) =>
+                update('deadline' in patch ? { ...patch, ownDeadline: true } : patch)
+              }
+            />
             <Panel className="flex flex-col gap-g4">
               <AddField
                 id="other-time"
@@ -185,7 +205,11 @@ export function CreateScreen() {
                       disabled={!!reason || state === 'sending'}
                       onClick={() => void send()}
                     >
-                      {state === 'sending' ? m.create.sending : m.create.send}
+                      {state === 'sending'
+                        ? m.create.sending
+                        : canShare()
+                          ? m.create.send
+                          : m.create.make}
                       <ArrowRight className="size-[1.125rem]" aria-hidden="true" />
                     </Button>
                   </Actions>
@@ -217,7 +241,9 @@ export function CreateScreen() {
               key={label}
               variant="soft"
               size="sm"
-              className="gap-g1 px-3"
+              className="gap-g1 px-3 disabled:opacity-40"
+              // 自分で入れた名前は、押し間違えても消さない
+              disabled={!!draft!.title.trim() && !kinds.some((kind) => kind.label === draft!.title)}
               onClick={() => update({ title: label })}
             >
               <Icon className="size-4" aria-hidden="true" />

@@ -9,12 +9,15 @@ type Values = { deadline: string; minutes: number; memo: string };
 /** 期限・所要時間・メモ。作るときと直すときで同じものを使う */
 export function OptionFields({
   value,
+  first,
   onChange,
 }: {
   value: Values;
+  /** いちばん早い候補の日 */
+  first: string;
   onChange: (patch: Partial<Values>) => void;
 }) {
-  const { messages: m, t } = useI18n();
+  const { messages: m, t, day } = useI18n();
   const now = today();
   const lengths = [...new Set([60, 120, 180, value.minutes])].toSorted((a, b) => a - b);
   return (
@@ -39,6 +42,11 @@ export function OptionFields({
           selected={[value.deadline]}
           onSelect={(deadline) => onChange({ deadline })}
         />
+        {first && value.deadline > first && (
+          <p className="text-note font-bold" role="status">
+            {t(m.options.late, { day: day(first) })}
+          </p>
+        )}
       </div>
       <div className="flex flex-col gap-g2">
         <span className="text-note text-muted">{m.options.length}</span>

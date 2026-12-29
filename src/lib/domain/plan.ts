@@ -59,7 +59,13 @@ export function readAnswer(id: string, value: unknown): Answer | null {
   const marks: Record<string, Mark> = {};
   for (const [slot, mark] of Object.entries(record(input.marks)))
     if (mark === 0 || mark === 1 || mark === 2) marks[slot] = mark;
-  return { id, name, comment: text(input.comment, LIMITS.comment), marks };
+  return {
+    id,
+    name,
+    comment: text(input.comment, LIMITS.comment),
+    open: input.open === true,
+    marks,
+  };
 }
 
 export const compareSlots = (a: Slot, b: Slot): number =>
