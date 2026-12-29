@@ -1,6 +1,14 @@
 'use client';
 import { useState } from 'react';
-import { ArrowLeft, CalendarDays, Check, KeyRound, Pencil, Trash2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  CalendarDays,
+  CalendarPlus,
+  Check,
+  KeyRound,
+  Pencil,
+  Trash2,
+} from 'lucide-react';
 import { DatePicker } from '@/components/date-picker';
 import { AddField, OptionFields } from '@/components/options';
 import { useCopy } from '@/components/shell';
@@ -21,6 +29,7 @@ import { newId } from '@/lib/crypto';
 import { firstDate } from '@/lib/domain/time';
 import { LIMITS, type Slot } from '@/lib/domain/types';
 import { commonTime } from '@/components/slots';
+import { useRepeat } from './repeat';
 import type { EventProps } from './types';
 
 export function SettingsView({
@@ -32,6 +41,7 @@ export function SettingsView({
   const { messages: m, t, fullDay } = useI18n();
   const confirm = useConfirm();
   const copy = useCopy();
+  const repeat = useRepeat();
   const { plan, answers } = data;
   return (
     <>
@@ -56,6 +66,12 @@ export function SettingsView({
               : m.settings.noDeadline
           }
           onClick={() => show('details')}
+        />
+        <RowButton
+          icon={CalendarPlus}
+          title={m.repeat.title}
+          note={m.repeat.note}
+          onClick={() => void repeat(plan)}
         />
       </Panel>
       <Panel className="flex flex-col gap-g3">

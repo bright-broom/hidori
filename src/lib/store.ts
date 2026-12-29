@@ -1,4 +1,5 @@
-import type { AnswerInput, Slot } from './domain/types';
+import { usualDeadline } from './domain/time';
+import type { AnswerInput, Plan, Slot } from './domain/types';
 import { mirror } from './platform';
 
 /*
@@ -13,6 +14,8 @@ export type SavedEvent = {
   readonly title: string;
   readonly deadline: string;
   readonly decided?: Slot;
+  /** いちばん遅い候補の日。分からなければ空 */
+  readonly until?: string;
   readonly count: number;
   readonly seenAt: number;
 };
@@ -116,6 +119,26 @@ export function hasRecord(): boolean {
 /** 日程のほかにも、消すものが残っているか */
 export const hasInput = (): boolean =>
   names().some((name) => /^(?:draft|name|answer:.*)$/.test(name));
+
+/** 決まった日か、最後の候補の日が過ぎた日程 */
+export function isOver({ decided, until }: SavedEvent, now: string): boolean {
+  const last = decided ? decided.date : until;
+  return !!last && last < now;
+}
+/** 前の日程の名前・時刻・長さ・メモを引き継いだ下書き。日にちと、人の回答は引き継がない */
+export function repeatDraft({ title, memo, minutes, slots, deadline }: Plan, now: string): Draft {
+  const times = [...new Set(slots.filter(({ date }) => date).map(({ time }) => time))].toSorted();
+  return {
+    title,
+    memo,
+    minutes,
+    slots: [],
+    times: times.length ? times : ['19:00'],
+    // 「期限なし」にしていたら、次も付けない
+    ownDeadline: !deadline,
+    deadline: deadline && usualDeadline([], now),
+  };
+}
 
 export const loadDraft = () => read<Draft>('draft');
 export const saveDraft = (draft: Draft) => write('draft', draft);

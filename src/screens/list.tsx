@@ -1,31 +1,38 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { CalendarPlus, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { BrandIcon, DateCard } from '@/components/brand';
+import { useRepeat } from '@/components/event/repeat';
 import { Column, Footer, Loading, Shell } from '@/components/shell';
 import { BigDate } from '@/components/slots';
 import { Actions, Button, PageTitle, Panel, RowButton, SectionTitle } from '@/components/ui';
 import { useConfirm } from '@/components/ui/confirm';
 import { useI18n } from '@/i18n/context';
 import { deleteSchedule, errorCode, loadSchedule } from '@/lib/api';
-import { today } from '@/lib/domain/time';
+import { lastDate, today } from '@/lib/domain/time';
 import { isApp } from '@/lib/platform';
 import {
   clearDevice,
   forgetEvent,
   hasInput,
+  isOver,
   saveEvent,
   savedEvent,
   savedEvents,
   type SavedEvent,
 } from '@/lib/store';
 
+/** 終わった日程を、最初に見せる件数 */
+const RECENT = 5;
+
 export function ListScreen() {
   const { messages: m, t, href, slot, day, from } = useI18n();
   const router = useRouter();
   const confirm = useConfirm();
+  const repeat = useRepeat();
+  const [allOver, setAllOver] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [events, setEvents] = useState<SavedEvent[] | null>(null);
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
@@ -40,7 +47,8 @@ export function ListScreen() {
           const { plan, answers } = await loadSchedule(event);
           const decided = plan.slots.find(({ id }) => id === plan.decided);
           const { title, deadline } = plan;
-          const next = { ...event, title, deadline, decided, count: answers.length };
+          const until = lastDate(plan.slots);
+          const next = { ...event, title, deadline, decided, until, count: answers.length };
           // 読み込んでいる間に消した日程を、一覧に戻さない
           if (!savedEvent(event.id)) return;
           saveEvent(event.id, next);
@@ -101,15 +109,30 @@ export function ListScreen() {
     .toSorted((a, b) =>
       `${a.decided!.date}${a.decided!.time}`.localeCompare(`${b.decided!.date}${b.decided!.time}`),
     );
-  const status = ({ decided, admin, count, deadline }: SavedEvent) => {
+  const now = today();
+  const current = events.filter((event) => !isOver(event, now));
+  const lastDay = ({ decided, until = '' }: SavedEvent) => decided?.date ?? until;
+  const over = events
+    .filter((event) => isOver(event, now))
+    .toSorted((a, b) => lastDay(b).localeCompare(lastDay(a)));
+  async function again(event: SavedEvent) {
+    try {
+      await repeat((await loadSchedule(event)).plan);
+    } catch (error) {
+      toast.error(m.errors[errorCode(error)]);
+    }
+  }
+  const status = (event: SavedEvent) => {
+    const { decided, admin, count, deadline } = event;
     if (decided) return t(m.list.decided, { slot: slot(decided) });
+    if (isOver(event, now)) return m.list.overUndecided;
     if (!admin) return m.list.pending;
     return [
       count ? t(m.list.status, { count }) : m.list.waiting,
       ...(deadline ? [t(m.list.until, { day: day(deadline) })] : []),
     ].join(m.common.separator);
   };
-  const group = (title: string, items: SavedEvent[]) =>
+  const group = (title: string, items: SavedEvent[], more?: ReactNode) =>
     items.length > 0 && (
       <Panel className="flex flex-col gap-g1">
         <SectionTitle title={title} />
@@ -134,14 +157,27 @@ export function ListScreen() {
                   </Button>
                 </div>
               ) : (
-                <>
-                  <RowButton title={event.title} onClick={() => link(event)} />
-                  <p className="-mt-3 pb-g2 text-note text-muted">{status(event)}</p>
-                </>
+                <div className="flex items-center gap-g3">
+                  <div className="min-w-0 flex-1">
+                    <RowButton title={event.title} onClick={() => link(event)} />
+                    <p className="-mt-3 pb-g2 text-note text-muted">{status(event)}</p>
+                  </div>
+                  {event.admin && isOver(event, now) && (
+                    <Button
+                      variant="soft"
+                      size="sm"
+                      aria-label={t(m.repeat.named, { title: event.title })}
+                      onClick={() => void again(event)}
+                    >
+                      {m.list.again}
+                    </Button>
+                  )}
+                </div>
               )}
             </li>
           ))}
         </ul>
+        {more}
       </Panel>
     );
   return (
@@ -178,11 +214,22 @@ export function ListScreen() {
         )}
         {group(
           m.list.organizing,
-          events.filter(({ admin }) => admin),
+          current.filter(({ admin }) => admin),
         )}
         {group(
           m.list.answered,
-          events.filter(({ admin }) => !admin),
+          current.filter(({ admin }) => !admin),
+        )}
+        {group(
+          m.list.over,
+          allOver ? over : over.slice(0, RECENT),
+          over.length > RECENT && !allOver && (
+            <Actions>
+              <Button variant="quiet" size="sm" onClick={() => setAllOver(true)}>
+                {t(m.list.more, { count: over.length - RECENT })}
+              </Button>
+            </Actions>
+          ),
         )}
         <Actions>
           <Button size="lg" onClick={() => router.push(href('/'))}>

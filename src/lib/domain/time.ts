@@ -49,6 +49,14 @@ export const firstDate = (slots: readonly Slot[]): string =>
     .map(({ date }) => date)
     .filter(Boolean)
     .toSorted()[0] ?? '';
+/** いちばん遅い候補の日。日付のない候補があれば、終わりが分からないので空 */
+export const lastDate = (slots: readonly Slot[]): string =>
+  slots.every(({ date }) => date)
+    ? (slots
+        .map(({ date }) => date)
+        .toSorted()
+        .at(-1) ?? '')
+    : '';
 /** 自分で決めていないときの回答期限。1週間後か、最初の候補の前の日の、早いほう */
 export function usualDeadline(slots: readonly Slot[], now: string): string {
   const week = addDays(now, 7);

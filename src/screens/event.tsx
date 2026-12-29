@@ -24,6 +24,7 @@ import {
 } from '@/lib/api';
 import { newId, newSecret } from '@/lib/crypto';
 import { unanswered } from '@/lib/domain/plan';
+import { lastDate } from '@/lib/domain/time';
 import type { AnswerInput, Plan } from '@/lib/domain/types';
 import { publicOrigin, tick } from '@/lib/platform';
 import { forgetEvent, saveEvent, savedEvent, type SavedEvent } from '@/lib/store';
@@ -60,6 +61,7 @@ export function EventScreen() {
         title,
         deadline,
         decided: slots.find(({ id }) => id === decided),
+        until: lastDate(slots),
         count: next.answers.length,
         // 幹事の鍵が違っていたら、参加者として開く
         admin: next.keys.admin,

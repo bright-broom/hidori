@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readAnswer, readPlan, tally, ties, unanswered } from '../../src/lib/domain/plan';
 import { isHoliday } from '../../src/lib/domain/holidays';
+import { isOver, repeatDraft } from '../../src/lib/store';
 import * as time from '../../src/lib/domain/time';
 import type { Answer, Mark, Plan } from '../../src/lib/domain/types';
 
@@ -164,4 +165,34 @@ test('Japanese holidays include substitutes and days between holidays', () => {
 test('only comments written knowing everyone sees them are marked as open', () => {
   assert.equal(readAnswer('1', { name: 'A', comment: 'x' })?.open, false);
   assert.equal(readAnswer('1', { name: 'A', comment: 'x', open: true })?.open, true);
+});
+test('a repeated schedule keeps the details but not the dates', () => {
+  const plan = readPlan({
+    title: '練習',
+    memo: '体育館',
+    minutes: 90,
+    deadline: '2026-01-01',
+    slots: [
+      { id: 'a', date: '2026-01-10', time: '19:00' },
+      { id: 'b', date: '2026-01-10', time: '13:00' },
+      { id: 'c', date: '2026-01-17', time: '19:00' },
+    ],
+  });
+  const next = repeatDraft(plan, '2026-12-29');
+  assert.deepEqual(
+    [next.title, next.memo, next.minutes, next.times, next.slots, next.deadline, next.ownDeadline],
+    ['練習', '体育館', 90, ['13:00', '19:00'], [], '2027-01-05', false],
+  );
+  const open = repeatDraft({ ...plan, deadline: '' }, '2026-12-29');
+  assert.deepEqual([open.deadline, open.ownDeadline], ['', true]);
+});
+test('a schedule is over after the decided day, or after its last option', () => {
+  const event = { id: 'x', key: 'k', title: '', deadline: '', count: 0, seenAt: 0 };
+  const over = (patch: object) => isOver({ ...event, ...patch }, '2026-12-29');
+  assert.equal(over({ until: '2026-12-28' }), true);
+  assert.equal(over({ until: '2026-12-29' }), false);
+  assert.equal(over({ until: '2026-12-01', decided: slot('a', '2027-01-05') }), false);
+  assert.equal(over({ until: '2027-01-05', decided: slot('a', '2026-12-28') }), true);
+  assert.equal(over({}), false);
+  assert.equal(time.lastDate([slot('a', '2026-12-01'), slot('b', '')]), '');
 });
