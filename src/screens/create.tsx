@@ -78,7 +78,7 @@ export function CreateScreen() {
     const title = draft!.title.trim();
     access.current ??= { id: newId(), key: newSecret(), admin: newSecret() };
     const { id, key, admin } = access.current;
-    const { memo, deadline, minutes, slots } = draft!;
+    const { memo, deadline, minutes, expected, slots } = draft!;
     setState('sending');
     try {
       await createSchedule(access.current, {
@@ -86,6 +86,7 @@ export function CreateScreen() {
         memo: memo.trim(),
         deadline,
         minutes,
+        expected,
         slots,
         zone: deviceZone(),
         decided: '',

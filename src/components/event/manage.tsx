@@ -211,6 +211,7 @@ export function EditDetails({ data, show, change }: EventProps) {
     title: plan.title,
     deadline: plan.deadline,
     minutes: plan.minutes,
+    expected: plan.expected,
     memo: plan.memo,
   });
   const [saving, setSaving] = useState(false);

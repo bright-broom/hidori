@@ -41,6 +41,7 @@ export function readPlan(value: unknown): Plan {
   if (!title || !slots.length) throw new Error('Broken plan');
   const minutes = Number(input.minutes);
   const decided = text(input.decided, 32);
+  const expected = Number(input.expected);
   return {
     title,
     memo: text(input.memo, LIMITS.memo),
@@ -49,6 +50,8 @@ export function readPlan(value: unknown): Plan {
     zone: isZone(input.zone) ? input.zone : 'Asia/Tokyo',
     slots,
     decided: seen.has(decided) ? decided : '',
+    expected:
+      Number.isInteger(expected) && expected > 0 && expected <= LIMITS.people ? expected : 0,
   };
 }
 

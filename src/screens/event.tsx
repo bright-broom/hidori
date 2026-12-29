@@ -54,7 +54,7 @@ export function EventScreen() {
     // 遅れて届いた古い内容で、新しい内容を上書きしない
     if (turn !== latest.current) return;
     setData(next);
-    const { title, deadline, slots, decided } = next.plan;
+    const { title, deadline, slots, decided, expected } = next.plan;
     setAccess(
       saveEvent(event.id, {
         key: event.key,
@@ -63,6 +63,7 @@ export function EventScreen() {
         decided: slots.find(({ id }) => id === decided),
         until: lastDate(slots),
         count: next.answers.length,
+        expected,
         // 幹事の鍵が違っていたら、参加者として開く
         admin: next.keys.admin,
         answer: savedEvent(event.id)?.answer ?? next.keys.own,

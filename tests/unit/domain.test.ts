@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import { readAnswer, readPlan, tally, ties, unanswered } from '../../src/lib/domain/plan';
 import { isHoliday } from '../../src/lib/domain/holidays';
 import { isOver, repeatDraft } from '../../src/lib/store';
+import { reminderText } from '../../src/components/event/invitation';
+import { loadI18n } from '../../src/i18n';
 import * as time from '../../src/lib/domain/time';
 import type { Answer, Mark, Plan } from '../../src/lib/domain/types';
 
@@ -195,4 +197,26 @@ test('a schedule is over after the decided day, or after its last option', () =>
   assert.equal(over({ until: '2027-01-05', decided: slot('a', '2026-12-28') }), true);
   assert.equal(over({}), false);
   assert.equal(time.lastDate([slot('a', '2026-12-01'), slot('b', '')]), '');
+});
+
+test('the reminder says how long is left and how many are missing', () => {
+  const text = (deadline: string, expected = 0) =>
+    reminderText(loadI18n('ja'), { title: '新年会', deadline, expected }, 5, '2026-12-29');
+  const lines = (...parts: Parameters<typeof text>) => text(...parts).split('\n');
+  assert.match(lines('2026-12-31')[0], /12\/31（木）が締め切りです（あと2日）/);
+  assert.match(lines('2026-12-30')[0], /明日が締め切り/);
+  assert.match(lines('2026-12-29')[0], /今日が締め切り/);
+  assert.match(lines('')[0], /決めたい/);
+  assert.equal(lines('2026-12-31').length, 2);
+  assert.match(lines('2026-12-31', 8)[1], /あと3人/);
+  assert.equal(lines('2026-12-31', 5).length, 2);
+  for (const deadline of ['2026-12-31', '2026-12-30', '2026-12-29', ''])
+    assert.doesNotMatch(
+      reminderText(loadI18n('en'), { title: 'Dinner', deadline, expected: 6 }, 5, '2026-12-29'),
+      /[{}]|1 more people/,
+    );
+});
+test('the number of people is kept only when it makes sense', () => {
+  const expected = (value: unknown) => readPlan({ ...plan, expected: value }).expected;
+  assert.deepEqual([8, 0, -1, 2.5, 301, 'x', undefined].map(expected), [8, 0, 0, 0, 0, 0, 0]);
 });

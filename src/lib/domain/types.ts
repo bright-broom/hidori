@@ -18,6 +18,8 @@ export type Plan = {
   readonly zone: string;
   readonly slots: readonly Slot[];
   readonly decided: string;
+  /** 答えてもらう予定の人数。0か、なければ決めていない */
+  readonly expected?: number;
 };
 export type AnswerInput = {
   readonly name: string;
@@ -28,4 +30,12 @@ export type AnswerInput = {
 };
 export type Answer = AnswerInput & { readonly id: string };
 
-export const LIMITS = { title: 60, memo: 500, slotText: 30, name: 20, comment: 200, slots: 60 };
+export const LIMITS = {
+  title: 60,
+  memo: 500,
+  slotText: 30,
+  name: 20,
+  comment: 200,
+  slots: 60,
+  people: 300,
+};

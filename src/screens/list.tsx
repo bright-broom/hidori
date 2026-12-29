@@ -46,9 +46,17 @@ export function ListScreen() {
         try {
           const { plan, answers } = await loadSchedule(event);
           const decided = plan.slots.find(({ id }) => id === plan.decided);
-          const { title, deadline } = plan;
+          const { title, deadline, expected } = plan;
           const until = lastDate(plan.slots);
-          const next = { ...event, title, deadline, decided, until, count: answers.length };
+          const next = {
+            ...event,
+            title,
+            deadline,
+            decided,
+            until,
+            count: answers.length,
+            expected,
+          };
           // 読み込んでいる間に消した日程を、一覧に戻さない
           if (!savedEvent(event.id)) return;
           saveEvent(event.id, next);
@@ -123,12 +131,16 @@ export function ListScreen() {
     }
   }
   const status = (event: SavedEvent) => {
-    const { decided, admin, count, deadline } = event;
+    const { decided, admin, count, expected, deadline } = event;
     if (decided) return t(m.list.decided, { slot: slot(decided) });
     if (isOver(event, now)) return m.list.overUndecided;
     if (!admin) return m.list.pending;
     return [
-      count ? t(m.list.status, { count }) : m.list.waiting,
+      !count
+        ? m.list.waiting
+        : expected
+          ? t(m.remind.progress, { total: expected, count })
+          : t(m.list.status, { count }),
       ...(deadline ? [t(m.list.until, { day: day(deadline) })] : []),
     ].join(m.common.separator);
   };

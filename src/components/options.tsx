@@ -5,8 +5,8 @@ import { useI18n } from '@/i18n/context';
 import { addDays, today } from '@/lib/domain/time';
 import { LIMITS } from '@/lib/domain/types';
 
-type Values = { deadline: string; minutes: number; memo: string };
-/** 期限・所要時間・メモ。作るときと直すときで同じものを使う */
+type Values = { deadline: string; expected?: number; minutes: number; memo: string };
+/** 期限・人数・所要時間・メモ。作るときと直すときで同じものを使う */
 export function OptionFields({
   value,
   first,
@@ -48,6 +48,20 @@ export function OptionFields({
           </p>
         )}
       </div>
+      <Field id="expected" label={m.options.expected} hint={m.options.expectedHint}>
+        <TextInput
+          id="expected"
+          inputMode="numeric"
+          maxLength={3}
+          placeholder={m.options.expectedPlaceholder}
+          value={value.expected || ''}
+          onChange={({ target }) => {
+            // 全角で入れた数字も受け取る
+            const digits = target.value.normalize('NFKC').replace(/\D/g, '');
+            onChange({ expected: Math.min(Number(digits), LIMITS.people) });
+          }}
+        />
+      </Field>
       <div className="flex flex-col gap-g2">
         <span className="text-note text-muted">{m.options.length}</span>
         <Choices

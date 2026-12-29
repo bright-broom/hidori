@@ -64,6 +64,9 @@ export function usualDeadline(slots: readonly Slot[], now: string): string {
   if (!first || first > week) return week;
   return first > now ? addDays(first, -1) : now;
 }
+/** now から date まで何日あるか。過ぎていれば負 */
+export const daysUntil = (date: string, now: string): number =>
+  Math.round((Date.parse(date) - Date.parse(now)) / 86_400_000);
 /** 期限の日が終わる時点 */
 export const deadlineAt = (plan: Pick<Plan, 'deadline' | 'zone'>): number | null =>
   plan.deadline ? instant(addDays(plan.deadline, 1), '', plan.zone) : null;

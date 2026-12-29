@@ -17,6 +17,7 @@ export type SavedEvent = {
   /** いちばん遅い候補の日。分からなければ空 */
   readonly until?: string;
   readonly count: number;
+  readonly expected?: number;
   readonly seenAt: number;
 };
 export type Draft = {
@@ -26,6 +27,7 @@ export type Draft = {
   /** 期限を自分で決めた。決めていなければ、候補に合わせて動かす */
   readonly ownDeadline?: boolean;
   readonly minutes: number;
+  readonly expected?: number;
   readonly slots: readonly Slot[];
   readonly times: readonly string[];
 };
@@ -125,13 +127,15 @@ export function isOver({ decided, until }: SavedEvent, now: string): boolean {
   const last = decided ? decided.date : until;
   return !!last && last < now;
 }
-/** 前の日程の名前・時刻・長さ・メモを引き継いだ下書き。日にちと、人の回答は引き継がない */
-export function repeatDraft({ title, memo, minutes, slots, deadline }: Plan, now: string): Draft {
+/** 前の日程の名前・時刻・長さ・人数・メモを引き継いだ下書き。日にちと、人の回答は引き継がない */
+export function repeatDraft(plan: Plan, now: string): Draft {
+  const { title, memo, minutes, expected, slots, deadline } = plan;
   const times = [...new Set(slots.filter(({ date }) => date).map(({ time }) => time))].toSorted();
   return {
     title,
     memo,
     minutes,
+    expected,
     slots: [],
     times: times.length ? times : ['19:00'],
     // 「期限なし」にしていたら、次も付けない

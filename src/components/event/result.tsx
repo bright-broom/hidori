@@ -24,6 +24,7 @@ import { publicOrigin, tick } from '@/lib/platform';
 import { cn } from '@/lib/utils';
 import { invitationText } from './invitation';
 import { Comments, PeopleCard } from './people';
+import { RemindCard } from './remind';
 import type { EventProps } from './types';
 
 /** この人数から、△×の人をアイコンではなく人数で出す */
@@ -35,10 +36,7 @@ function useInvitation({ id, data }: Pick<EventProps, 'id' | 'data'>) {
   const link = () => `${publicOrigin()}${href(`/e/${id}`)}${window.location.hash}`;
   return { link, text: invitationText(i18n, data.plan) };
 }
-function ShareButtons({
-  strong = false,
-  ...props
-}: Pick<EventProps, 'id' | 'data'> & { strong?: boolean }) {
+function ShareButtons(props: Pick<EventProps, 'id' | 'data'>) {
   const { messages: m } = useI18n();
   const { link, text } = useInvitation(props);
   const copy = useCopy();
@@ -49,10 +47,7 @@ function ShareButtons({
         <Link2 className="size-[1.125rem]" aria-hidden="true" />
         {m.send.link}
       </Button>
-      <Button
-        variant={strong ? 'default' : 'paper'}
-        onClick={() => void send(`${text}\n${link()}`)}
-      >
+      <Button onClick={() => void send(`${text}\n${link()}`)}>
         <SendLabel copy={m.send.message} />
       </Button>
     </Actions>
@@ -186,6 +181,7 @@ export function ResultView(
   const confirm = useConfirm();
   const [open, setOpen] = useState('');
   const { plan, answers, admin, must } = data;
+  const { link } = useInvitation({ id, data });
   const times = useTimes(plan);
   const rows = tally(plan, answers, must);
   const decided = rows.find(({ slot }) => slot.id === plan.decided);
@@ -328,12 +324,7 @@ export function ResultView(
                 onClick={() => show('answer')}
               />
             </Panel>
-            {!decided && (
-              <div className="flex flex-col items-end gap-g2 pt-g1">
-                <span className="text-note text-muted">{m.send.more}</span>
-                <ShareButtons id={id} data={data} />
-              </div>
-            )}
+            {!decided && <RemindCard data={data} show={show} closed={closed} link={link} />}
             <Actions>
               <Button variant="quiet" size="sm" className="px-0" onClick={() => show('settings')}>
                 {m.result.settings}
@@ -366,7 +357,7 @@ export function EmptyResult({ id, data, show }: EventProps) {
           {text}
           <span className="block text-muted">{m.send.plusLink}</span>
         </p>
-        <ShareButtons id={id} data={data} strong />
+        <ShareButtons id={id} data={data} />
       </Panel>
       <Panel className={cn('flex flex-col gap-g3 pb-g2')}>
         <SectionTitle
