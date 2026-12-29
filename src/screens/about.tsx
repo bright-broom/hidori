@@ -6,6 +6,7 @@ import { BigDate, DateTile } from '@/components/slots';
 import { Actions, Button, Panel } from '@/components/ui';
 import { aboutText } from '@/i18n/about';
 import type { I18n } from '@/i18n/create';
+import { MICROSOFT_STORE } from '@/lib/site';
 
 const slot = (date: string) => ({ id: date, date, time: '19:00', text: '' });
 
@@ -67,7 +68,20 @@ export function AboutScreen({ messages: m, t, href, locale }: I18n) {
                 <Phrases text={text.heading} />
               </h1>
               <p className="max-w-[34rem]">{text.lead}</p>
-              <div className="flex">{start}</div>
+              <div className="flex flex-wrap items-center gap-x-g4 gap-y-g2">
+                {start}
+                {/* iPhone・Android のアプリには、ほかのストアの案内を入れない */}
+                {process.env.APP_BUILD !== '1' && (
+                  <Button
+                    asChild
+                    variant="quiet"
+                    size="sm"
+                    className="px-0 [@media(display-mode:standalone)]:hidden"
+                  >
+                    <a href={MICROSOFT_STORE}>{text.windows}</a>
+                  </Button>
+                )}
+              </div>
             </div>
             <AnswerSample />
           </Panel>
