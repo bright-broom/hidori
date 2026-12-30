@@ -158,7 +158,7 @@ export function AboutScreen({ messages: m, t, href, locale }: I18n) {
             <Actions>{start}</Actions>
             <div className="flex flex-wrap justify-end gap-x-g4">
               <Button asChild variant="quiet" size="sm" className="px-0">
-                <a href="https://warica.brightbroom.dpdns.org">{text.sibling}</a>
+                <a href="https://warica.bright-broom.com">{text.sibling}</a>
               </Button>
               <Button asChild variant="quiet" size="sm" className="px-0">
                 <a href="https://github.com/bright-broom/hidori">{text.source}</a>
