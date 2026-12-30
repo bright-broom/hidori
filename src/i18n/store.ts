@@ -96,9 +96,7 @@ export const storeText: Record<Locale, StoreText> = {
       'trip',
       'friends',
       'team',
-      'reunion',
       'club',
-      'meetup',
     ],
     description: `Pick some dates and send a link. Answers come together, and you see the date that works best.
 
