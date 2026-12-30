@@ -277,8 +277,11 @@ export function Footer({ about = true }: { about?: boolean }) {
 /** スマホでは共有の画面を開いて、LINE などへ直接送る。使えなければコピーする */
 export function useSend() {
   const copy = useCopy();
-  return async (text: string) => {
-    if (!canShare() || (await shareText(text)) === 'failed') await copy(text);
+  /** 送ったら true。共有の画面を、送らずに閉じたときは false */
+  return async (text: string): Promise<boolean> => {
+    const result = canShare() ? await shareText(text) : 'failed';
+    if (result === 'failed') await copy(text);
+    return result === 'done';
   };
 }
 /** 押したときに起きることに合わせて、「送る」か「…をコピー」を出す */

@@ -4,6 +4,7 @@ import { Actions, Button, Panel, SectionTitle } from '@/components/ui';
 import { useI18n } from '@/i18n/context';
 import { today } from '@/lib/domain/time';
 import { reminderText } from './invitation';
+import { NoticeSwitch } from './notice';
 import type { EventProps } from './types';
 
 /** 幹事が見る、回答の集まり具合と、まだの人への催促 */
@@ -69,6 +70,7 @@ export function RemindCard({
               </Button>
             )}
           </Actions>
+          {!complete && <NoticeSwitch deadline={plan.deadline} />}
           {!total && (
             <Actions>
               <Button variant="quiet" size="sm" className="px-0" onClick={() => show('details')}>

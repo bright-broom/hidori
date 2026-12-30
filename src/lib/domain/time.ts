@@ -67,6 +67,17 @@ export function usualDeadline(slots: readonly Slot[], now: string): string {
 /** now から date まで何日あるか。過ぎていれば負 */
 export const daysUntil = (date: string, now: string): number =>
   Math.round((Date.parse(date) - Date.parse(now)) / 86_400_000);
+/**
+ * 幹事に締め切りを知らせる時点。前日の19時か、もう過ぎていれば当日の昼。どちらも過ぎていれば null
+ * 期限の日付は、この端末の日付として読む
+ */
+export function noticeAt(deadline: string, now: Date): { at: Date; tomorrow: boolean } | null {
+  if (!deadline) return null;
+  const before = new Date(`${addDays(deadline, -1)}T19:00:00`);
+  if (before > now) return { at: before, tomorrow: true };
+  const noon = new Date(`${deadline}T12:00:00`);
+  return noon > now ? { at: noon, tomorrow: false } : null;
+}
 /** 期限の日が終わる時点 */
 export const deadlineAt = (plan: Pick<Plan, 'deadline' | 'zone'>): number | null =>
   plan.deadline ? instant(addDays(plan.deadline, 1), '', plan.zone) : null;

@@ -1,6 +1,6 @@
 import { usualDeadline } from './domain/time';
 import type { AnswerInput, Plan, Slot } from './domain/types';
-import { mirror } from './platform';
+import { mirror, setNotice } from './platform';
 
 /*
  * この端末に残すもの：開いた日程、書き換えるための鍵、入力途中の内容。
@@ -82,6 +82,7 @@ export function saveEvent(id: string, patch: Partial<SavedEvent> & { key: string
   return next;
 }
 export function forgetEvent(id: string): void {
+  void setNotice(id, null);
   remove(`event:${id}`);
   remove(`answer:${id}`);
 }
@@ -103,10 +104,14 @@ export const savedEvents = (): SavedEvent[] =>
     .filter((name) => name.startsWith('event:'))
     .flatMap((name) => savedEvent(name.slice(6)) ?? [])
     .sort((a, b) => b.seenAt - a.seenAt);
-/** 日程・入力途中の内容・名前を消す。選んだ言語と、keep の日程は残す */
+/** 日程・入力途中の内容・名前を消す。選んだ言語と、評価を頼んだ日と、keep の日程は残す */
 export function clearDevice(keep: ReadonlySet<string>): void {
   for (const name of names())
-    if (name !== 'language' && !(name.startsWith('event:') && keep.has(name.slice(6))))
+    if (
+      name !== 'language' &&
+      name !== 'asked' &&
+      !(name.startsWith('event:') && keep.has(name.slice(6)))
+    )
       remove(name);
 }
 /** このブラウザで使ったことがあるか。記録を読めないときは、あるとみなす */
@@ -150,5 +155,8 @@ export const clearDraft = () => remove('draft');
 export const loadAnswerDraft = (id: string) => read<AnswerInput>(`answer:${id}`);
 export const saveAnswerDraft = (id: string, input: AnswerInput) => write(`answer:${id}`, input);
 export const clearAnswerDraft = (id: string) => remove(`answer:${id}`);
+/** 締め切りの前日に知らせる。すべての日程に効く */
+export const wantsNotice = () => read<boolean>('notice') ?? false;
+export const saveNotice = (wanted: boolean) => write('notice', wanted);
 export const lastName = () => read<string>('name') ?? '';
 export const saveName = (name: string) => write('name', name);

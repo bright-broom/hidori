@@ -1,6 +1,7 @@
 import UIKit
 import Capacitor
 import EventKitUI
+import StoreKit
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -71,6 +72,27 @@ class AppViewController: CAPBridgeViewController {
 
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(CalendarPlugin())
+        bridge?.registerPluginInstance(ReviewPlugin())
+    }
+}
+
+/// iPhone 標準の「評価」の画面を頼む。出すかどうかと回数は iPhone が決める。
+@objc(ReviewPlugin)
+class ReviewPlugin: CAPPlugin, CAPBridgedPlugin {
+    let identifier = "ReviewPlugin"
+    let jsName = "Review"
+    let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "ask", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func ask(_ call: CAPPluginCall) {
+        // 共有の画面が閉じきるのを待つ
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            if let scene = self.bridge?.viewController?.view.window?.windowScene {
+                SKStoreReviewController.requestReview(in: scene)
+            }
+            call.resolve()
+        }
     }
 }
 

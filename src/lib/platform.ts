@@ -48,6 +48,60 @@ export async function addToCalendar(event: CalendarEvent): Promise<void> {
   await registerPlugin<{ add: (event: CalendarEvent) => Promise<void> }>('Calendar').add(event);
 }
 
+/** 標準の「評価」の画面を頼む。出すかどうかと回数は iPhone が決める。続けて頼まないように、間をあける */
+const ASKED = 'hidori:asked';
+const REST = 120 * 86_400_000;
+export async function askReview(): Promise<void> {
+  if (!isApp() || Date.now() - Number(window.localStorage.getItem(ASKED) ?? 0) < REST) return;
+  try {
+    const { registerPlugin } = await import('@capacitor/core');
+    await registerPlugin<{ ask: () => Promise<void> }>('Review').ask();
+    const now = String(Date.now());
+    window.localStorage.setItem(ASKED, now);
+    mirror(ASKED, now);
+  } catch {
+    /* 評価の画面がない端末 */
+  }
+}
+
+/** 端末の中で予約する知らせ。サーバーは使わない */
+export type Notice = { readonly title: string; readonly body: string; readonly at: Date };
+/** 日程の番号を、端末が受け取れる整数にする */
+const noticeId = (event: string): number =>
+  [...event].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 2_147_483_647, 7);
+/** 知らせを出してよいか、本人に聞く。聞き終えていれば、前の答えを返す */
+export async function allowNotices(): Promise<boolean> {
+  try {
+    const { LocalNotifications } = await import('@capacitor/local-notifications');
+    return (await LocalNotifications.requestPermissions()).display === 'granted';
+  } catch {
+    return false;
+  }
+}
+/** 日程の知らせを1つ予約する。null なら取り消す。同じ日程の前の予約は置き換わる */
+export async function setNotice(event: string, notice: Notice | null): Promise<void> {
+  if (!isApp()) return;
+  const id = noticeId(event);
+  try {
+    const { LocalNotifications } = await import('@capacitor/local-notifications');
+    if (notice)
+      await LocalNotifications.schedule({
+        notifications: [
+          {
+            id,
+            title: notice.title,
+            body: notice.body,
+            schedule: { at: notice.at },
+            extra: { event },
+          },
+        ],
+      });
+    else await LocalNotifications.cancel({ notifications: [{ id }] });
+  } catch {
+    /* 知らせを出せない端末 */
+  }
+}
+
 /*
  * 端末が WebView の保存を消しても開けるように、日程の一覧と鍵を OS の設定領域にも写す。
  */
@@ -110,6 +164,16 @@ export async function startApp(): Promise<void> {
   ]);
   void StatusBar.setStyle({ style: Style.Light }).catch(() => undefined);
   await App.addListener('appUrlOpen', ({ url }) => go(insideApp(url)));
+  let opened = false;
+  const { LocalNotifications } = await import('@capacitor/local-notifications');
+  await LocalNotifications.addListener('localNotificationActionPerformed', ({ notification }) => {
+    const { event = '' } = (notification.extra ?? {}) as { event?: string };
+    const saved = window.localStorage.getItem(`hidori:event:${event}`);
+    if (!saved) return;
+    opened = true;
+    const { key } = JSON.parse(saved) as { key: string };
+    go(`${localizePath(`/e/${event}`, preferredLanguage())}#${key}`);
+  }).catch(() => undefined);
   // Android の「戻る」。前の画面がなければ、アプリを閉じずに裏へ回す
   await App.addListener('backButton', ({ canGoBack }) =>
     canGoBack ? window.history.back() : void App.minimizeApp(),
@@ -118,6 +182,7 @@ export async function startApp(): Promise<void> {
   window.sessionStorage.setItem('hidori:started', '1');
   const restored = await restore().catch(() => false);
   const launch = insideApp((await App.getLaunchUrl())?.url ?? '');
+  if (opened) return;
   if (launch) go(launch);
   else if (!openInOwnLanguage() && restored) window.location.reload();
 }

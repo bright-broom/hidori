@@ -7,7 +7,7 @@ import { BigDate, DateTile } from '@/components/slots';
 import { Actions, Button, Panel } from '@/components/ui';
 import { aboutText } from '@/i18n/about';
 import type { I18n } from '@/i18n/create';
-import { MICROSOFT_STORE } from '@/lib/site';
+import { APP_STORE_ID, MICROSOFT_STORE } from '@/lib/site';
 
 const slot = (date: string) => ({ id: date, date, time: '19:00', text: '' });
 
@@ -47,6 +47,12 @@ export function AboutScreen({ messages: m, t, href, locale }: I18n) {
       sample: <BigDate slot={slot('2027-05-15')} size="hero" />,
     },
   ];
+  const stores = [
+    ...(APP_STORE_ID
+      ? [{ url: `https://apps.apple.com/app/id${APP_STORE_ID}`, name: text.iphone }]
+      : []),
+    { url: MICROSOFT_STORE, name: text.windows },
+  ];
   return (
     <Shell>
       <SampleProvider text={text}>
@@ -63,16 +69,18 @@ export function AboutScreen({ messages: m, t, href, locale }: I18n) {
               <div className="flex flex-wrap items-center gap-x-g4 gap-y-g2">
                 {start}
                 {/* iPhone・Android のアプリには、ほかのストアの案内を入れない */}
-                {process.env.APP_BUILD !== '1' && (
-                  <Button
-                    asChild
-                    variant="quiet"
-                    size="sm"
-                    className="px-0 [@media(display-mode:standalone)]:hidden"
-                  >
-                    <a href={MICROSOFT_STORE}>{text.windows}</a>
-                  </Button>
-                )}
+                {process.env.APP_BUILD !== '1' &&
+                  stores.map(({ url, name }) => (
+                    <Button
+                      key={url}
+                      asChild
+                      variant="quiet"
+                      size="sm"
+                      className="px-0 [@media(display-mode:standalone)]:hidden"
+                    >
+                      <a href={url}>{name}</a>
+                    </Button>
+                  ))}
               </div>
             </div>
             <AnswerSample />

@@ -79,6 +79,23 @@ REGULATED INDUSTRY
 The app is not in a regulated industry and contains no protected third-party material.
 ```
 
+### 1.1 で変えるもの
+
+- 名前・サブタイトル・キーワード・説明・画像（`src/i18n/store.ts`、`pnpm images:store`）。2026-12-30 に検索結果を見て、「日程調整」から始まる名前にした。「幹事」だけの検索は漢字のアプリに読み替えられるので、名前には入れずキーワードに回した
+- 新機能の文：
+
+  ```
+  ・締め切りの前日に、幹事へお知らせできるようになりました
+  ・まだの人への催促の文を、アプリが用意します
+  ・答えてもらう人数を入れると、あと何人か分かります
+  ・同じ内容で、次の日程を作れます
+  ・カレンダーに祝日を出し、日を選びやすくしました
+  ```
+
+- 締め切りのお知らせは端末の中だけで予約し、サーバーに宛先を預けない。「データの収集なし」のまま変わらない
+- 審査メモの NATIVE FEATURES に `Local notifications (the day before answers close, only if the organizer turns them on)` と `the system rating prompt` を足す。課金がないことも1行書く
+- 公開されたら、`src/lib/site.ts` の `APP_STORE_ID` に `6852963594` を入れて Web を公開する。紹介ページのリンクと、iPhone の Safari の案内が出る
+
 ## Microsoft Store
 
 1. 名前は 2026-12-28 に予約済み。3か月以内に申請しないと無効になる。`.github/workflows/windows.yml` の Name と Publisher は「製品 ID」の値と一致している

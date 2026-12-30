@@ -194,6 +194,16 @@ export const en: Messages = {
     },
     textAsk: 'If you haven’t answered yet, please do. Not sure about a day? Maybe is fine.',
   },
+  notice: {
+    start: 'Notify me the day before it closes',
+    startToday: 'Notify me at noon on the last day',
+    stop: 'Turn off',
+    on: 'You’ll be notified on {day} at {time}',
+    denied: 'Allow notifications for hidori in your device settings',
+    tomorrow: 'Answers for {title} close tomorrow',
+    today: 'Answers for {title} close today',
+    body: 'A reminder for the others is ready to send.',
+  },
   people: {
     title: 'Who answered',
     lead: 'Dates a starred person cannot make rank lower.',
@@ -358,7 +368,7 @@ export const en: Messages = {
       'People who know the link can see the schedule and answers. Do not post it where others can see it.',
     device: 'What stays on this device',
     deviceText:
-      'The list of schedules you opened, the keys to edit them, and unsent input. The keys to edit are also kept in a cookie for a year (in the apps, in the device settings storage), so they survive if the browser clears the list. Clearing your browser data or deleting the app removes them.',
+      'The list of schedules you opened, the keys to edit them, and unsent input. The keys to edit are also kept in a cookie for a year (in the apps, in the device settings storage), so they survive if the browser clears the list. Clearing your browser data or deleting the app removes them. Deadline notifications in the apps are also scheduled only on the device.',
     deleted: 'When it is deleted',
     deletedText: 'When the organizer deletes it, or after a year without changes.',
     contact: 'Contact',

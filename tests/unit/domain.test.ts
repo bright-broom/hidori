@@ -220,3 +220,17 @@ test('the number of people is kept only when it makes sense', () => {
   const expected = (value: unknown) => readPlan({ ...plan, expected: value }).expected;
   assert.deepEqual([8, 0, -1, 2.5, 301, 'x', undefined].map(expected), [8, 0, 0, 0, 0, 0, 0]);
 });
+
+test('the organizer is notified the evening before, or at noon on the last day', () => {
+  const at = (now: string) => time.noticeAt('2027-01-05', new Date(now));
+  assert.deepEqual(at('2027-01-03T10:00:00'), {
+    at: new Date('2027-01-04T19:00:00'),
+    tomorrow: true,
+  });
+  assert.deepEqual(at('2027-01-04T20:00:00'), {
+    at: new Date('2027-01-05T12:00:00'),
+    tomorrow: false,
+  });
+  assert.equal(at('2027-01-05T13:00:00'), null);
+  assert.equal(time.noticeAt('', new Date()), null);
+});

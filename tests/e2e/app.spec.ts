@@ -92,12 +92,14 @@ test.describe('inside the app', () => {
     // アプリの中だと判断させ、端末の機能に渡す内容を受け取る
     await page.addInitScript(() => {
       const calls: unknown[] = [];
-      const reply = { url: '', keys: [], value: null };
+      const reply = { url: '', keys: [], value: null, display: 'granted' };
       const headers = {
         App: ['addListener', 'getLaunchUrl'],
         Calendar: ['add'],
         Haptics: ['notification'],
+        LocalNotifications: ['addListener', 'requestPermissions', 'schedule', 'cancel'],
         Preferences: ['set', 'remove', 'keys', 'get'],
+        Review: ['ask'],
         Share: ['share'],
         StatusBar: ['setStyle'],
       };
@@ -120,6 +122,8 @@ test.describe('inside the app', () => {
     });
     await page.reload();
     await page.getByRole('button', { name: '送る', exact: true }).click();
+    await page.getByRole('button', { name: '締め切りの前日に知らせる' }).click();
+    await expect(page.getByText(/19:00 に知らせます/)).toBeVisible();
     await page.getByRole('button', { name: 'この日に決める' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: '決める' }).click();
     await page.getByRole('button', { name: 'この端末' }).click();
@@ -131,6 +135,24 @@ test.describe('inside the app', () => {
           )?.[2],
         [name, method],
       );
+    await page.getByRole('button', { name: '送る', exact: true }).click();
+    const names = () =>
+      page.evaluate(() =>
+        (window as unknown as { calls: [string, string][] }).calls.map((call) =>
+          call.slice(0, 2).join('.'),
+        ),
+      );
+    await expect.poll(async () => (await names()).includes('Review.ask')).toBe(true);
+    const { notifications } = (await find('LocalNotifications', 'schedule')) as {
+      notifications: { id: number; title: string }[];
+    };
+    expect(notifications[0].title).toBe('「チーム新年会」の回答は、明日が締め切りです');
+    // 決めたら、締め切りの知らせは取り消す
+    await expect
+      .poll(async () =>
+        (await names()).filter((name) => name.startsWith('LocalNotifications')).at(-1),
+      )
+      .toBe('LocalNotifications.cancel');
     await expect.poll(() => find('Calendar', 'add')).toMatchObject({ title: 'チーム新年会' });
     const event = (await find('Calendar', 'add')) as { start: number; end: number };
     expect(new Date(event.start).toISOString().slice(11, 16)).toBe('10:00');

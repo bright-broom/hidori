@@ -8,6 +8,7 @@ const ja = {
   heading: ['リンクを送れば、', '集まる日が', '見えてくる。'],
   lead: '候補の日を選んで送るだけ。答える人も、登録はいりません。',
   start: '日程を作る',
+  iphone: 'iPhone 版（App Store）',
   windows: 'Windows 版（Microsoft Store）',
   demo: {
     label: '回答の見本',
@@ -81,6 +82,7 @@ const en: AboutText = {
   heading: ['Send a link.', 'See when everyone', 'can meet.'],
   lead: 'Pick some dates and send them. Nobody has to sign up, not even to answer.',
   start: 'Create a schedule',
+  iphone: 'iPhone app (App Store)',
   windows: 'Windows app (Microsoft Store)',
   demo: {
     label: 'Sample answers',

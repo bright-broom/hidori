@@ -72,7 +72,7 @@ async function scenes(browser: Browser, locale: Locale, size: Size, app: boolean
   await page.evaluate(() => (document.activeElement as HTMLElement).blur());
   await page.evaluate(() => window.scrollTo(0, 0));
   const create = await shot(page);
-  await page.getByRole('button', { name: m.create.send }).click();
+  await page.getByRole('button', { name: app ? m.create.send : m.create.make }).click();
   await page.getByText(m.send.empty).waitFor();
   const link = page.url();
   let answer = create;
@@ -134,10 +134,10 @@ async function compose(
   await page.screenshot({ path, type: 'jpeg', quality: 92 });
   await page.close();
 }
-/** 読点と語の切れ目でだけ折り返す */
+/** 句読点と語の切れ目でだけ折り返す */
 const phrases = (caption: string) =>
   caption
-    .split(/(?<=、)/)
+    .split(/(?<=[、。])/)
     .map((part) => `<span style="display:inline-block">${part}</span>`)
     .join('');
 const phones = [

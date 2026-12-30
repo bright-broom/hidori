@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { AnswerView, ClosedView, SentView } from '@/components/event/answer';
 import { DecidedView } from '@/components/event/decided';
 import { EditDetails, EditSlots, SettingsView } from '@/components/event/manage';
+import { updateNotice } from '@/components/event/notice';
 import { PeopleView } from '@/components/event/people';
 import { EmptyResult, ResultView } from '@/components/event/result';
 import type { EventProps, View } from '@/components/event/types';
@@ -39,7 +40,8 @@ const readPlace = (): Place => {
 type Failure = 'cut' | 'gone' | 'offline';
 
 export function EventScreen() {
-  const { messages: m, t, href, fullDay } = useI18n();
+  const i18n = useI18n();
+  const { messages: m, t, href, fullDay } = i18n;
   const router = useRouter();
   const [access, setAccess] = useState<SavedEvent | null>(null);
   const [data, setData] = useState<Schedule | null>(null);
@@ -116,6 +118,10 @@ export function EventScreen() {
       document.removeEventListener('visibilitychange', update);
     };
   }, [access, refresh]);
+
+  useEffect(() => {
+    if (access && data) updateNotice(i18n, access, data.closed);
+  }, [i18n, access, data]);
 
   if (failure) return <Broken failure={failure} onRetry={() => void start()} />;
   if (!access || !data)

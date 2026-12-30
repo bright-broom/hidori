@@ -11,7 +11,7 @@ import { I18nProvider } from '@/i18n/context';
 import { defaultLocale, isLocale, localizePath, locales, type Locale } from '@/i18n/locales';
 import { aboutText } from '@/i18n/about';
 import { AboutScreen } from './about';
-import { languageUrls, PUBLIC_PAGES, SITE } from '@/lib/site';
+import { APP_STORE_ID, languageUrls, PUBLIC_PAGES, SITE } from '@/lib/site';
 import { CreateScreen } from './create';
 import { EventScreen } from './event';
 import { isOccasion, occasionNames, occasionPath, type Occasion } from '@/lib/occasions';
@@ -110,6 +110,10 @@ function definePage(
         ...(index
           ? {
               alternates: { canonical: urls[locale], languages: urls },
+              // iPhone の Safari で、上にアプリの案内を出す。回答する人の画面には出さない
+              ...(APP_STORE_ID && process.env.APP_BUILD !== '1'
+                ? { itunes: { appId: APP_STORE_ID } }
+                : {}),
             }
           : { robots: { index: false } }),
       };

@@ -15,31 +15,35 @@ export type StoreText = {
 };
 export const storeText: Record<Locale, StoreText> = {
   ja: {
-    name: 'hidori - 登録なしの日程調整',
-    subtitle: 'リンクを送って、集まる日を決める',
+    name: '日程調整 hidori - 飲み会や旅行の出欠確認',
+    subtitle: '登録なし・広告なしのスケジュール調整',
     short:
       '候補の日を選んでリンクを送るだけ。答える人も登録いらずの日程調整アプリ。広告なし・無料。',
     keywords: [
-      'スケジュール',
       '予定',
-      '出欠',
-      '幹事',
-      '飲み会',
-      '候補日',
       'カレンダー',
       'アンケート',
+      '投票',
+      '候補日',
+      '幹事',
       '会議',
       '打ち合わせ',
-      '旅行',
-      '同窓会',
+      'ミーティング',
       '歓迎会',
-      '忘年会',
+      '送別会',
+      '歓送迎会',
       '新年会',
+      '忘年会',
+      '同窓会',
+      '女子会',
       'サークル',
-      'イベント',
-      '友達',
+      '部活',
+      '練習',
       'グループ',
-      '投票',
+      '友達',
+      'イベント',
+      '参加',
+      '共有',
     ],
     description: `候補の日を選んで、リンクを送るだけ。みんなの都合が集まり、いちばん集まれる日が分かります。
 
@@ -51,12 +55,15 @@ export const storeText: Record<Locale, StoreText> = {
 3. 行ける人の多い順に並んだ日から決める
 
 ■ 細かいところまで
+・まだの人への催促の文を、アプリが用意
+・締め切りの前日に、幹事へお知らせ
 ・主役や先生など「外せない人」が来られる日を上に並べる（印は幹事にしか見えません）
 ・決まった日を、端末のカレンダーに追加
 ・回答の期限を決められる
 ・時差があるときは、見ている人の時刻も表示
 ・「2月の第1週」のような、言葉の候補も使える
 ・あとから候補を足すと、足した日だけを聞く
+・同じ顔ぶれの次の日程も、前の内容から作れる
 ・電波が切れても入力は残り、送り直しても二重にならない
 
 ■ 名前と回答は、運営者にも読めません
@@ -64,7 +71,7 @@ export const storeText: Record<Locale, StoreText> = {
 
 無料で、広告はありません。`,
     captions: [
-      '集まれる日が、ひと目で分かる',
+      '登録なし、広告なし。集まれる日がすぐ分かる',
       '候補の日を選んで、送るだけ',
       '答える人も、登録はいりません',
       '決まったら、カレンダーへ',
@@ -72,24 +79,26 @@ export const storeText: Record<Locale, StoreText> = {
     ],
   },
   en: {
-    name: 'hidori: Group Date Finder',
-    subtitle: 'Find a date, no sign-up',
+    name: 'Group Schedule Poll - hidori',
+    subtitle: 'Find a date, no sign-up or ads',
     short: 'Pick dates, send a link, see when everyone can meet. No sign-up, no ads, free.',
     keywords: [
-      'schedule',
-      'poll',
+      'scheduling',
       'meeting',
       'availability',
       'planner',
       'calendar',
-      'plan',
       'event',
       'rsvp',
+      'vote',
       'party',
       'dinner',
       'trip',
       'friends',
       'team',
+      'reunion',
+      'club',
+      'meetup',
     ],
     description: `Pick some dates and send a link. Answers come together, and you see the date that works best.
 
@@ -101,12 +110,15 @@ HOW IT WORKS
 3. Choose from dates ranked by how many can come
 
 THE DETAILS
+• Get a ready-made reminder for people who haven’t answered
+• Be notified the day before answers close
 • Put dates first that work for the people who must be there (only the organizer sees who they are)
 • Add the chosen date to your device calendar
 • Set a deadline for answers
 • See times in your own time zone
 • Use words as options, like “first week of February”
 • Add a date later, and people are asked about just that one
+• Start the next one from the last, with the same details
 • Nothing is lost if the connection drops, and sending again never answers twice
 
 NOT EVEN WE CAN READ IT
@@ -114,7 +126,7 @@ The event name, options, names, answers and comments are encrypted on your devic
 
 Free, with no ads.`,
     captions: [
-      'See the best date at a glance',
+      'No sign-up, no ads. See the best date.',
       'Pick dates, send a link',
       'Nobody needs to sign up',
       'Straight into your calendar',

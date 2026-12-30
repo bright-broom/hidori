@@ -23,6 +23,7 @@ import type { Answer, Mark, Slot } from '@/lib/domain/types';
 import { publicOrigin, tick } from '@/lib/platform';
 import { cn } from '@/lib/utils';
 import { invitationText } from './invitation';
+import { NoticeSwitch } from './notice';
 import { Comments, PeopleCard } from './people';
 import { RemindCard } from './remind';
 import type { EventProps } from './types';
@@ -358,6 +359,7 @@ export function EmptyResult({ id, data, show }: EventProps) {
           <span className="block text-muted">{m.send.plusLink}</span>
         </p>
         <ShareButtons id={id} data={data} />
+        <NoticeSwitch deadline={plan.deadline} />
       </Panel>
       <Panel className={cn('flex flex-col gap-g3 pb-g2')}>
         <SectionTitle

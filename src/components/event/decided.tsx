@@ -9,7 +9,7 @@ import { Actions, Button, PageTitle, Panel, SectionTitle, Sheet } from '@/compon
 import { useConfirm } from '@/components/ui/confirm';
 import { useI18n } from '@/i18n/context';
 import { calendarEvent, calendarFile, endTime, googleCalendarUrl } from '@/lib/domain/time';
-import { addToCalendar, isApp, publicOrigin } from '@/lib/platform';
+import { addToCalendar, askReview, isApp, publicOrigin } from '@/lib/platform';
 import { Attendance, Comments } from './people';
 import type { EventProps } from './types';
 
@@ -153,11 +153,11 @@ export function DecidedView({ id, data, show, change }: EventProps) {
             </p>
             <Actions>
               <Button
-                onClick={() =>
-                  void send(
-                    `${text}\n${publicOrigin()}${window.location.pathname}${window.location.hash}`,
-                  )
-                }
+                onClick={async () => {
+                  const link = `${publicOrigin()}${window.location.pathname}${window.location.hash}`;
+                  // 幹事の用事が済んだところで、評価を頼む
+                  if (await send(`${text}\n${link}`)) void askReview();
+                }}
               >
                 <SendLabel copy={m.decided.copy} />
               </Button>
