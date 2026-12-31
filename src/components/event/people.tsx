@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
+import { Dock, Screen } from '@/components/shell';
 import {
   Actions,
   Avatar,
@@ -22,7 +23,7 @@ type Props = EventProps & {
   onRemove: (id: string) => Promise<unknown>;
 };
 /** 回答した人の一覧。外せない人の指定・コメント・代わりの修正は、幹事だけが使う */
-export function PeopleCard({ data, show, onStar, onRemove }: Props) {
+function PeopleCard({ data, show, onStar, onRemove }: Props) {
   const { messages: m, t } = useI18n();
   const confirm = useConfirm();
   const [open, setOpen] = useState('');
@@ -89,18 +90,23 @@ export function PeopleCard({ data, show, onStar, onRemove }: Props) {
 export function PeopleView(props: Props) {
   const { messages: m } = useI18n();
   return (
-    <>
-      <PageTitle event={props.data.plan.title} title={m.people.title}>
-        {m.people.lead}
-      </PageTitle>
+    <Screen
+      stage={
+        <PageTitle event={props.data.plan.title} title={m.people.title}>
+          {m.people.lead}
+        </PageTitle>
+      }
+      dock={
+        <Dock>
+          <Button variant="dock" size="lg" onClick={() => props.show('result')}>
+            <ArrowLeft className="size-[1.125rem]" aria-hidden="true" />
+            {m.people.back}
+          </Button>
+        </Dock>
+      }
+    >
       <PeopleCard {...props} />
-      <Actions>
-        <Button variant="outline" onClick={() => props.show('result')}>
-          <ArrowLeft className="size-[1.125rem]" aria-hidden="true" />
-          {m.people.back}
-        </Button>
-      </Actions>
-    </>
+    </Screen>
   );
 }
 

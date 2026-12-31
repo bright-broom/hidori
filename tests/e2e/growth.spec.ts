@@ -9,7 +9,7 @@ test('a typed event name survives the shortcuts', async ({ page }) => {
   await page.getByRole('button', { name: 'ごはん' }).filter({ visible: true }).click();
   await expect(name).toHaveValue('ごはん');
   await name.fill('大学の友だちと新年会');
-  await expect(page.getByRole('button', { name: '旅行' }).filter({ visible: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '旅行' })).toHaveCount(0);
 });
 
 test('comments reach everyone, and people who answered can start their own', async ({

@@ -3,9 +3,9 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { CalendarPlus, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
-import { BrandIcon, DateCard } from '@/components/brand';
+import { BrandIcon } from '@/components/brand';
 import { useRepeat } from '@/components/event/repeat';
-import { Column, Footer, Loading, Shell } from '@/components/shell';
+import { Dock, Footer, Loading, Screen, Shell } from '@/components/shell';
 import { BigDate } from '@/components/slots';
 import { Actions, Button, PageTitle, Panel, RowButton, SectionTitle } from '@/components/ui';
 import { useConfirm } from '@/components/ui/confirm';
@@ -196,36 +196,50 @@ export function ListScreen() {
     );
   return (
     <Shell menu={false}>
-      <Column>
-        <PageTitle title={m.list.title}>{m.list.lead}</PageTitle>
-        {next?.decided && (
-          <DateCard
-            decided
-            footer={
-              <div className="flex items-center justify-between gap-g3">
-                {/* 押せる範囲は、カード全体に広げる */}
-                <Button
-                  variant="quiet"
-                  onClick={() => link(next)}
-                  className="h-auto min-w-0 shrink justify-start p-0 text-start text-head font-extrabold whitespace-normal text-main wrap-anywhere after:absolute after:inset-0 after:rounded-[inherit]"
-                >
-                  {next.title}
-                </Button>
-                <span className="shrink-0 text-note">{from(joinTime(next.decided))}</span>
+      <Screen
+        smile={next ? 1 : events.length ? 0.5 : 0.2}
+        stage={
+          <>
+            <PageTitle small={!!next} title={m.list.title}>
+              {m.list.lead}
+            </PageTitle>
+            {next?.decided && (
+              // 押せる範囲は、日付の全体に広げる
+              <div className="relative mt-g4">
+                <p className="font-bold">{m.list.next}</p>
+                <BigDate slot={next.decided} size="mega" />
+                <div className="mt-g2 flex items-center justify-between gap-g3">
+                  <Button
+                    variant="quiet"
+                    onClick={() => link(next)}
+                    className="h-auto min-w-0 shrink justify-start p-0 text-start text-head font-extrabold whitespace-normal text-main wrap-anywhere transition-none after:absolute after:inset-0 active:scale-none"
+                  >
+                    {next.title}
+                  </Button>
+                  <span className="shrink-0 text-note">{from(joinTime(next.decided))}</span>
+                </div>
               </div>
-            }
-          >
-            <p className="font-bold">{m.list.next}</p>
-            <BigDate slot={next.decided} size="hero" />
-          </DateCard>
-        )}
-        {!events.length && (
-          <Panel tone="accent" className="flex flex-col gap-g2">
-            <BrandIcon bare className="size-[3.4375rem]" />
-            <h2 className="text-head font-extrabold">{m.list.empty}</h2>
-            <p className="text-note">{m.list.emptyText}</p>
-          </Panel>
-        )}
+            )}
+            {!events.length && (
+              <div className="mt-g4 flex items-center gap-g3">
+                <BrandIcon bare mood="wait" className="size-[3.4375rem]" />
+                <div className="min-w-0">
+                  <h2 className="text-head font-extrabold">{m.list.empty}</h2>
+                  <p className="text-note">{m.list.emptyText}</p>
+                </div>
+              </div>
+            )}
+          </>
+        }
+        dock={
+          <Dock>
+            <Button variant="dock" size="lg" onClick={() => router.push(href('/'))}>
+              <CalendarPlus className="size-[1.125rem]" aria-hidden="true" />
+              {m.list.create}
+            </Button>
+          </Dock>
+        }
+      >
         {group(
           m.list.organizing,
           current.filter(({ admin }) => admin),
@@ -245,14 +259,8 @@ export function ListScreen() {
             </Actions>
           ),
         )}
-        <Actions>
-          <Button size="lg" onClick={() => router.push(href('/'))}>
-            <CalendarPlus className="size-[1.125rem]" aria-hidden="true" />
-            {m.list.create}
-          </Button>
-        </Actions>
         {(events.length > 0 || hasInput()) && (
-          <Panel className="py-g2">
+          <Panel className="pt-g2">
             <RowButton
               icon={RotateCcw}
               title={resetting ? m.reset.working : m.reset.title}
@@ -273,7 +281,7 @@ export function ListScreen() {
           </Button>
           <Footer />
         </div>
-      </Column>
+      </Screen>
     </Shell>
   );
 }

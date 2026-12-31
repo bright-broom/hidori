@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CalendarPlus } from 'lucide-react';
 import { toast } from 'sonner';
+import { BrandIcon } from '@/components/brand';
 import { AnswerView, ClosedView, SentView } from '@/components/event/answer';
 import { DecidedView } from '@/components/event/decided';
 import { EditDetails, EditSlots, SettingsView } from '@/components/event/manage';
@@ -10,7 +11,7 @@ import { updateNotice } from '@/components/event/notice';
 import { PeopleView } from '@/components/event/people';
 import { EmptyResult, ResultView } from '@/components/event/result';
 import type { EventProps, View } from '@/components/event/types';
-import { Column, Loading, Shell, Steps } from '@/components/shell';
+import { Dock, Loading, Screen, Shell } from '@/components/shell';
 import { Actions, Button, PageTitle, Panel } from '@/components/ui';
 import { useI18n } from '@/i18n/context';
 import {
@@ -41,7 +42,7 @@ type Failure = 'cut' | 'gone' | 'offline';
 
 export function EventScreen() {
   const i18n = useI18n();
-  const { messages: m, t, href, fullDay } = i18n;
+  const { messages: m, href } = i18n;
   const router = useRouter();
   const [access, setAccess] = useState<SavedEvent | null>(null);
   const [data, setData] = useState<Schedule | null>(null);
@@ -261,26 +262,22 @@ export function EventScreen() {
         );
     }
   };
-  if (!admin || view === 'answer') return <Shell>{screen()}</Shell>;
   return (
-    <Shell>
-      <Steps
-        current={view === 'slots' ? 0 : view === 'decided' ? 2 : 1}
-        reached={plan.decided ? 2 : 1}
-        onSelect={{
-          0: plan.decided ? undefined : () => show('slots'),
-          1: plan.decided && !answers.length ? undefined : () => show('result'),
-          2: plan.decided ? () => show('decided') : undefined,
-        }}
-        overview={{
-          title: plan.title,
-          label: m.steps.answers,
-          value: t(m.common.people, { count: answers.length }),
-          note: plan.deadline ? t(m.create.until, { day: fullDay(plan.deadline) }) : '',
-        }}
-      >
-        {screen()}
-      </Steps>
+    <Shell
+      steps={
+        admin
+          ? {
+              current: view === 'slots' ? 0 : view === 'decided' ? 2 : 1,
+              onSelect: {
+                0: plan.decided ? undefined : () => show('slots'),
+                1: plan.decided && !answers.length ? undefined : () => show('result'),
+                2: plan.decided ? () => show('decided') : undefined,
+              },
+            }
+          : undefined
+      }
+    >
+      {screen()}
     </Shell>
   );
 }
@@ -291,34 +288,44 @@ function Broken({ failure, onRetry }: { failure: Failure; onRetry: () => void })
   if (failure === 'offline')
     return (
       <Shell>
-        <Column>
-          <PageTitle title={m.broken.offline}>{m.errors.offline}</PageTitle>
-          <Actions>
-            <Button size="lg" onClick={onRetry}>
-              {m.broken.retry}
-            </Button>
-          </Actions>
-        </Column>
+        <Screen
+          smile={0}
+          stage={<PageTitle title={m.broken.offline}>{m.errors.offline}</PageTitle>}
+          dock={
+            <Dock>
+              <Button variant="dock" size="lg" onClick={onRetry}>
+                {m.broken.retry}
+              </Button>
+            </Dock>
+          }
+        />
       </Shell>
     );
   const address = `${new URL(publicOrigin()).host}/…${window.location.pathname.slice(-8)}`;
   return (
     <Shell>
-      <Column>
-        <PageTitle title={m.broken.title}>
-          {failure === 'cut' ? m.broken.cut : m.broken.gone}
-        </PageTitle>
-        {failure === 'cut' && (
-          <Panel tone="accent" className="flex flex-col gap-g2">
-            <span className="text-note">{m.broken.check}</span>
-            <p className="rounded-control bg-paper p-g3 wrap-anywhere">
-              {address}
-              <span className="ms-g1 inline-block rounded-lg border border-dashed border-main px-g2 text-note font-bold">
-                {m.broken.missing}
-              </span>
-            </p>
-          </Panel>
-        )}
+      <Screen
+        smile={0}
+        stage={
+          <>
+            <BrandIcon bare mood="sad" className="mb-g3 size-[3.4375rem]" />
+            <PageTitle title={m.broken.title}>
+              {failure === 'cut' ? m.broken.cut : m.broken.gone}
+            </PageTitle>
+            {failure === 'cut' && (
+              <div className="mt-g4 flex flex-col gap-g2">
+                <span className="text-note">{m.broken.check}</span>
+                <p className="rounded-control bg-paper p-g3 wrap-anywhere">
+                  {address}
+                  <span className="ms-g1 inline-block rounded-lg border border-dashed border-main px-g2 text-note font-bold">
+                    {m.broken.missing}
+                  </span>
+                </p>
+              </div>
+            )}
+          </>
+        }
+      >
         <Panel className="flex flex-col gap-g4">
           {failure === 'cut' && (
             <div className="flex flex-col gap-g2">
@@ -337,7 +344,7 @@ function Broken({ failure, onRetry }: { failure: Failure; onRetry: () => void })
             {m.site.home}
           </Button>
         </Actions>
-      </Column>
+      </Screen>
     </Shell>
   );
 }

@@ -5,7 +5,7 @@ test('from choosing dates to the decision, across three devices', async ({ page,
   const link = await create(page);
   const [haru, riku] = [await device(browser, page), await device(browser, page)];
   await haru.goto(link);
-  await expect(haru.getByRole('button', { name: '回答を送る' })).toBeDisabled();
+  await expect(haru.getByText('名前を入れると送れます')).toBeVisible();
   await haru.getByLabel('名前').fill('はる');
   await expect(haru.getByText('あと3件答えると送れます')).toBeVisible();
   await answer(haru, link, 'はる', '○×△');
@@ -189,7 +189,7 @@ test('changing the options warns first, then asks people again', async ({ page, 
   await expect(page.getByText('いちばん集まれる日')).toBeVisible();
   await guest.goto(link);
   await expect(guest.getByText('候補が増えました')).toBeVisible();
-  await expect(guest.getByText('あと1件答えると送れます')).toBeVisible();
+  await expect(guest.getByText('あと1件')).toBeVisible();
 });
 
 test('the organizer link works on another device and leaves the address bar', async ({
@@ -516,6 +516,6 @@ test('reset deletes what I organize, only unlists the rest, and keeps what could
   await friend.goto(mine);
   await expect(friend.getByText('この日程は見つかりませんでした。')).toBeVisible();
   await friend.goto(theirs);
-  await expect(friend.getByText('はる').first()).toBeAttached();
+  await expect(friend.getByText('1人中1人')).toBeVisible();
   await expect(friend.getByRole('heading', { name: 'みんなの回答' })).toBeVisible();
 });

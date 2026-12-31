@@ -1,22 +1,11 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Briefcase, Plane, Utensils } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { DatePicker } from '@/components/date-picker';
 import { invitationText } from '@/components/event/invitation';
 import { AddField, AddTime, OptionFields } from '@/components/options';
-import { Footer, Loading, Shell, Split, Steps } from '@/components/shell';
-import { commonTime } from '@/components/slots';
-import {
-  Actions,
-  Button,
-  Field,
-  PageTitle,
-  Panel,
-  RowButton,
-  SectionTitle,
-  TextInput,
-  Warning,
-} from '@/components/ui';
+import { Dock, Footer, Loading, Screen, Shell } from '@/components/shell';
+import { Button, PageTitle, Panel, RowButton, Sheet, StageInput, Warning } from '@/components/ui';
 import { useI18n } from '@/i18n/context';
 import { createSchedule, errorCode, type ErrorCode } from '@/lib/api';
 import { newId, newSecret } from '@/lib/crypto';
@@ -25,13 +14,14 @@ import { LIMITS } from '@/lib/domain/types';
 import { isOccasion, occasions } from '@/lib/occasions';
 import { canShare, publicOrigin, shareText } from '@/lib/platform';
 import { clearDraft, loadDraft, saveDraft, saveEvent, type Draft } from '@/lib/store';
+import { cn } from '@/lib/utils';
 
 export function CreateScreen() {
   const i18n = useI18n();
-  const { messages: m, t, href, day, from } = i18n;
+  const { messages: m, t, href, day } = i18n;
   const { presets } = m.create;
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [options, setOptions] = useState(false);
+  const [sheet, setSheet] = useState<'' | 'options' | 'time'>('');
   const [state, setState] = useState<'idle' | 'sending' | ErrorCode>('idle');
   // 返事が届かずに送り直しても、同じ日程として扱われるように番号と鍵を変えない
   const access = useRef<{ id: string; key: string; admin: string } | null>(null);
@@ -70,10 +60,6 @@ export function CreateScreen() {
     setDraft(next);
     saveDraft(next);
   }
-  function show(next: boolean) {
-    setOptions(next);
-    window.scrollTo(0, 0);
-  }
   async function send() {
     const title = draft!.title.trim();
     access.current ??= { id: newId(), key: newSecret(), admin: newSecret() };
@@ -97,159 +83,134 @@ export function CreateScreen() {
     // 日程のページは番号ごとの書き出しを持たないので、ページごと移る
     window.location.assign(href(`/e/${id}#${key}`));
   }
-  const shared = commonTime(draft.slots);
-  const reason = !draft.title.trim()
-    ? m.create.needName
-    : draft.slots.length
-      ? ''
-      : m.create.needSlot;
-  const kinds: readonly { label: string; icon: typeof Utensils }[] = [
-    { label: m.create.meal, icon: Utensils },
-    { label: m.create.trip, icon: Plane },
-    { label: m.create.meeting, icon: Briefcase },
-  ];
+  const named = !!draft.title.trim();
+  const count = draft.slots.length;
+  const ready = named && count > 0;
+  const kinds: readonly string[] = [m.create.meal, m.create.trip, m.create.meeting];
+  const deadline = draft.deadline
+    ? t(m.create.until, { day: day(draft.deadline) })
+    : m.settings.noDeadline;
+  /** 足りないものがあれば、そこへ連れていく */
+  function next() {
+    if (ready) return void send();
+    const target = document.getElementById(named ? 'dates' : 'title');
+    target?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (!named) target?.focus({ preventScroll: true });
+  }
   return (
     <Shell>
-      <Steps
-        current={0}
-        overview={{
-          title: draft.title || m.create.title,
-          label: m.steps.dates,
-          value: String(draft.slots.length),
-          note: shared === null ? '' : t(m.common.every, { time: from(shared) }),
-        }}
-      >
-        {options ? (
-          <>
-            <PageTitle title={m.options.title}>{m.options.lead}</PageTitle>
-            <OptionFields
-              value={draft}
-              first={firstDate(draft.slots)}
-              onChange={(patch) =>
-                update('deadline' in patch ? { ...patch, ownDeadline: true } : patch)
-              }
-            />
-            <Panel className="flex flex-col gap-g4">
-              <AddTime
-                id="other-time"
-                onAdd={(time) => {
-                  update({ times: [...new Set([...draft.times, time])] });
-                  show(false);
-                }}
-              />
-              <AddField
-                id="other-text"
-                label={m.options.text}
-                placeholder={m.options.textPlaceholder}
-                onAdd={(text) => {
-                  if (draft.slots.length < LIMITS.slots)
-                    update({ slots: [...draft.slots, { id: newId(), date: '', time: '', text }] });
-                  show(false);
-                }}
-              />
-            </Panel>
-            <Actions>
-              <Button size="lg" onClick={() => show(false)}>
-                <ArrowLeft className="size-[1.125rem]" aria-hidden="true" />
-                {m.options.back}
-              </Button>
-            </Actions>
-          </>
-        ) : (
+      <Screen
+        smile={(named ? 0.25 : 0) + Math.min(count, 3) * 0.25}
+        stage={
           <>
             <PageTitle title={m.create.title}>{m.create.lead}</PageTitle>
-            <Split
-              main={
-                <>
-                  <Panel className="flex flex-col gap-g2 xl:hidden">{nameField()}</Panel>
-                  <Panel className="flex flex-col gap-g2">
-                    <SectionTitle
-                      title={m.create.dates}
-                      note={t(m.create.slots, { count: draft.slots.length })}
-                    />
-                    <DatePicker
-                      slots={draft.slots}
-                      times={draft.times}
-                      onSlots={(slots) => update({ slots })}
-                      onTimes={(times) => update({ times })}
-                      onOther={() => show(true)}
-                    />
-                  </Panel>
-                </>
-              }
-              side={
-                <>
-                  <Panel className="hidden flex-col gap-g2 xl:flex">{nameField('wide-')}</Panel>
-                  <Panel className="py-0">
-                    <RowButton
-                      title={m.create.options}
-                      note={
-                        draft.deadline
-                          ? t(m.create.until, { day: day(draft.deadline) })
-                          : m.settings.noDeadline
-                      }
-                      onClick={() => show(true)}
-                    />
-                  </Panel>
-                  {state !== 'idle' && state !== 'sending' && (
-                    <Warning title={m.answer.failed}>
-                      <p className="text-note">{m.errors[state]}</p>
-                    </Warning>
-                  )}
-                  <Actions>
-                    <span className="text-note text-muted">{reason}</span>
+            <StageInput
+              label={m.create.name}
+              id="title"
+              className="mt-g2"
+              autoComplete="off"
+              maxLength={LIMITS.title}
+              placeholder={m.create.name}
+              value={draft.title}
+              onChange={({ target }) => update({ title: target.value })}
+            >
+              {/* 自分で名前を入れたら、近道は畳む */}
+              {(!named || kinds.includes(draft.title)) && (
+                <div className="flex gap-1 pb-1">
+                  {kinds.map((kind) => (
                     <Button
-                      size="lg"
-                      disabled={!!reason || state === 'sending'}
-                      onClick={() => void send()}
+                      key={kind}
+                      variant={kind === draft.title ? 'default' : 'paper'}
+                      size="sm"
+                      className="rounded-full px-g3"
+                      aria-pressed={kind === draft.title}
+                      onClick={() => update({ title: kind })}
                     >
-                      {state === 'sending'
-                        ? m.create.sending
-                        : canShare()
-                          ? m.create.send
-                          : m.create.make}
-                      <ArrowRight className="size-[1.125rem]" aria-hidden="true" />
+                      {kind}
                     </Button>
-                  </Actions>
-                </>
-              }
-            />
-            <Footer />
+                  ))}
+                </div>
+              )}
+            </StageInput>
           </>
+        }
+        dock={
+          <Dock
+            info={
+              <>
+                {count > 0 && t(m.create.slots, { count })}
+                <span className={cn('block', count > 0 && 'font-normal')}>
+                  {!named ? m.create.needName : count ? deadline : m.create.needSlot}
+                </span>
+              </>
+            }
+          >
+            <Button
+              variant={ready ? 'dock' : 'dim'}
+              size="lg"
+              disabled={state === 'sending'}
+              onClick={next}
+            >
+              {state === 'sending' ? m.create.sending : canShare() ? m.create.send : m.create.make}
+              <ArrowRight className="size-[1.125rem]" aria-hidden="true" />
+            </Button>
+          </Dock>
+        }
+      >
+        {state !== 'idle' && state !== 'sending' && (
+          <Warning title={m.answer.failed}>
+            <p className="text-note">{m.errors[state]}</p>
+          </Warning>
         )}
-      </Steps>
+        <section id="dates">
+          <h2 className="sr-only">{m.create.dates}</h2>
+          <DatePicker
+            slots={draft.slots}
+            times={draft.times}
+            onSlots={(slots) => update({ slots })}
+            onTimes={(times) => update({ times })}
+            onOther={() => setSheet('time')}
+          />
+        </section>
+        <Panel className="pt-g1">
+          <RowButton title={m.create.options} note={deadline} onClick={() => setSheet('options')} />
+        </Panel>
+        <Footer />
+      </Screen>
+      <Sheet open={sheet === 'options'} onClose={() => setSheet('')} title={m.options.title}>
+        <p className="-mt-g2 text-note text-muted">{m.options.lead}</p>
+        <OptionFields
+          value={draft}
+          first={firstDate(draft.slots)}
+          onChange={(patch) =>
+            update('deadline' in patch ? { ...patch, ownDeadline: true } : patch)
+          }
+        />
+        <div className="sticky bottom-0 -mx-g4 -mb-[max(2.125rem,env(safe-area-inset-bottom))] bg-paper px-g4 pt-g2 pb-[max(0.8125rem,env(safe-area-inset-bottom))] sm:-mb-g4">
+          <Button size="lg" className="w-full" onClick={() => setSheet('')}>
+            {m.options.back}
+          </Button>
+        </div>
+      </Sheet>
+      <Sheet open={sheet === 'time'} onClose={() => setSheet('')} title={m.create.otherTitle}>
+        <AddTime
+          id="other-time"
+          onAdd={(time) => {
+            update({ times: [...new Set([...draft.times, time])] });
+            setSheet('');
+          }}
+        />
+        <AddField
+          id="other-text"
+          label={m.options.text}
+          placeholder={m.options.textPlaceholder}
+          onAdd={(text) => {
+            if (draft.slots.length < LIMITS.slots)
+              update({ slots: [...draft.slots, { id: newId(), date: '', time: '', text }] });
+            setSheet('');
+          }}
+        />
+      </Sheet>
     </Shell>
   );
-  function nameField(prefix = '') {
-    return (
-      <>
-        <Field id={`${prefix}title`} label={m.create.name}>
-          <TextInput
-            id={`${prefix}title`}
-            strong
-            maxLength={LIMITS.title}
-            placeholder={m.create.namePlaceholder}
-            value={draft!.title}
-            onChange={({ target }) => update({ title: target.value })}
-          />
-        </Field>
-        <div className="flex flex-wrap justify-end gap-g1">
-          {kinds.map(({ label, icon: Icon }) => (
-            <Button
-              key={label}
-              variant="soft"
-              size="sm"
-              className="gap-g1 px-3 disabled:opacity-40"
-              // 自分で入れた名前は、押し間違えても消さない
-              disabled={!!draft!.title.trim() && !kinds.some((kind) => kind.label === draft!.title)}
-              onClick={() => update({ title: label })}
-            >
-              <Icon className="size-4" aria-hidden="true" />
-              {label}
-            </Button>
-          ))}
-        </div>
-      </>
-    );
-  }
 }

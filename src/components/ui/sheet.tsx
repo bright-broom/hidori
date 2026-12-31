@@ -24,7 +24,7 @@ export function Sheet({
         <Dialog.Overlay className="fixed inset-0 z-50 bg-main/50 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed inset-x-0 bottom-0 z-50 flex flex-col gap-g3 rounded-t-panel bg-paper p-g4 pb-[max(2.125rem,env(safe-area-inset-bottom))] data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom-4 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-96 sm:-translate-1/2 sm:rounded-panel sm:pb-g4"
+          className="fixed inset-x-0 bottom-0 z-50 flex max-h-[calc(100dvh-3rem)] flex-col gap-g3 overflow-y-auto overscroll-contain rounded-t-panel bg-paper p-g4 pb-[max(2.125rem,env(safe-area-inset-bottom))] data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom-16 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-[28rem] sm:-translate-1/2 sm:rounded-panel sm:pb-g4"
         >
           <div className="flex items-center justify-between">
             <Dialog.Title className="text-head font-extrabold">{title}</Dialog.Title>

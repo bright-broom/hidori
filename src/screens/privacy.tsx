@@ -1,4 +1,4 @@
-import { Column, Shell } from '@/components/shell';
+import { Screen, Shell } from '@/components/shell';
 import { PageTitle, Panel } from '@/components/ui';
 import type { I18n } from '@/i18n/create';
 import { CONTACT } from '@/lib/site';
@@ -13,11 +13,15 @@ export function PrivacyScreen({ messages: { privacy: p, site } }: I18n) {
   ];
   return (
     <Shell>
-      <Column>
-        <PageTitle title={site.privacy}>{p.lead}</PageTitle>
-        <Panel tone="accent" className="text-head font-extrabold">
-          <p>{p.main}</p>
-        </Panel>
+      <Screen
+        smile={1}
+        stage={
+          <>
+            <PageTitle title={site.privacy}>{p.lead}</PageTitle>
+            <p className="mt-g3 text-head font-extrabold">{p.main}</p>
+          </>
+        }
+      >
         <Panel className="flex flex-col gap-g5">
           {sections.map(([title, text]) => (
             <section key={title} className="flex flex-col gap-g1">
@@ -36,7 +40,7 @@ export function PrivacyScreen({ messages: { privacy: p, site } }: I18n) {
             </a>
           </section>
         </Panel>
-      </Column>
+      </Screen>
     </Shell>
   );
 }

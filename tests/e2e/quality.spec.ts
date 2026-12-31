@@ -56,7 +56,7 @@ test('twenty people stay readable', async ({ page, browser }) => {
     await guest.context().clearCookies();
   }
   await page.reload();
-  await expect(page.getByText('+4')).toBeVisible();
+  await expect(page.getByText('+3')).toBeVisible();
   await page.locator('main ul [aria-expanded]').first().click();
   await inspect(page, 'twenty');
 });

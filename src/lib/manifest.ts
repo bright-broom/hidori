@@ -25,7 +25,7 @@ export function webManifest(locale: Locale): Response {
     // 開いたままの画面があれば、リンクをそこで開く
     launch_handler: { client_mode: 'navigate-existing' },
     background_color: palette.canvas,
-    theme_color: palette.canvas,
+    theme_color: palette.accent,
     categories: ['productivity', 'utilities', 'social'],
     icons: [icon(192, 'any'), icon(512, 'any'), icon(192, 'maskable'), icon(512, 'maskable')],
     shortcuts: [

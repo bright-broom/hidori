@@ -1,8 +1,8 @@
 'use client';
 import { useState } from 'react';
 import { Check, Link2, Pencil } from 'lucide-react';
-import { BrandIcon, DateCard } from '@/components/brand';
-import { Column, Footer, SendLabel, Split, useCopy, useSend } from '@/components/shell';
+import { BrandIcon } from '@/components/brand';
+import { Dock, Footer, Screen, SendLabel, useCopy, useSend } from '@/components/shell';
 import { BigDate, DateTile, useTimes } from '@/components/slots';
 import {
   Actions,
@@ -22,10 +22,9 @@ import { decidedSlots, nextDecided, tally, ties, withDecided, type Tally } from 
 import { today } from '@/lib/domain/time';
 import type { Answer, Mark, Slot } from '@/lib/domain/types';
 import { publicOrigin, tick } from '@/lib/platform';
-import { cn } from '@/lib/utils';
 import { invitationText } from './invitation';
 import { NoticeSwitch } from './notice';
-import { Comments, PeopleCard } from './people';
+import { Comments } from './people';
 import { RemindCard } from './remind';
 import type { EventProps } from './types';
 
@@ -37,23 +36,6 @@ function useInvitation({ id, data }: Pick<EventProps, 'id' | 'data'>) {
   const { href } = i18n;
   const link = () => `${publicOrigin()}${href(`/e/${id}`)}${window.location.hash}`;
   return { link, text: invitationText(i18n, data.plan) };
-}
-function ShareButtons(props: Pick<EventProps, 'id' | 'data'>) {
-  const { messages: m } = useI18n();
-  const { link, text } = useInvitation(props);
-  const copy = useCopy();
-  const send = useSend();
-  return (
-    <Actions>
-      <Button variant="paper" onClick={() => void copy(link())}>
-        <Link2 className="size-[1.125rem]" aria-hidden="true" />
-        {m.send.link}
-      </Button>
-      <Button onClick={() => void send(`${text}\n${link()}`)}>
-        <SendLabel copy={m.send.message} />
-      </Button>
-    </Actions>
-  );
 }
 
 function Row({
@@ -138,7 +120,7 @@ function Row({
               )}
             </span>
           </span>
-          <span aria-hidden="true" className="flex h-2.5 gap-0.5 overflow-hidden rounded-full">
+          <span aria-hidden="true" className="flex h-3 gap-0.5 overflow-hidden rounded-full">
             {bar.map(
               ([color, count]) =>
                 count > 0 && <span key={color} className={color} style={{ flex: count }} />,
@@ -261,50 +243,41 @@ export function ResultView(
         }
       : undefined;
   }
-  const hero = (
-    <DateCard
-      decided={Boolean(decided)}
-      footer={
-        <div className="flex flex-wrap items-end justify-between gap-g3">
-          {tied > 0 && <p className="w-full text-note">{t(m.result.ties, { count: tied })}</p>}
-          <p className="text-note">
-            {best.slot.date && <span className="block">{times.single(best.slot)}</span>}
-            {times.local(best.slot) && <span className="block">{times.local(best.slot)}</span>}
-            <span className="block">
-              {t(m.result.ratio, { total: answers.length, count: best.yes.length })}
-            </span>
-            {chosen.length > 1 && (
-              <span className="block">{t(m.result.also, { count: chosen.length - 1 })}</span>
-            )}
-          </p>
-          {decided && (
-            <Button size="lg" className="shrink-0" onClick={() => show('decided')}>
-              {m.result.seeDecision}
-            </Button>
-          )}
-          {admin && !decided && (
-            <Button size="lg" className="ms-auto shrink-0" onClick={() => void decide(best.slot)}>
-              <Check className="size-[1.125rem]" aria-hidden="true" />
-              {m.result.decide}
-            </Button>
-          )}
-        </div>
-      }
-    >
-      <div className="flex min-h-8 items-center justify-between gap-g3">
+  const stage = (
+    <>
+      <PageTitle small event={plan.title} title={m.result.title} />
+      <div className="mt-g4 flex min-h-8 items-center justify-between gap-g3">
         <span className="font-bold">
           {decided ? m.result.decided : admin ? m.result.best : m.result.bestSoFar}
         </span>
-        <Crowd people={best.yes.map(person)} max={4} />
+        <Crowd people={best.yes.map(person)} max={5} />
       </div>
       <div className="mt-g1">
-        <BigDate slot={best.slot} size="hero" />
+        <BigDate slot={best.slot} size="mega" />
       </div>
-    </DateCard>
+      <p className="mt-g2 flex flex-wrap gap-x-g3 text-note">
+        {best.slot.date && <span className="font-bold">{times.single(best.slot)}</span>}
+        <span>{t(m.result.ratio, { total: answers.length, count: best.yes.length })}</span>
+        {chosen.length > 1 && <span>{t(m.result.also, { count: chosen.length - 1 })}</span>}
+        {tied > 0 && <span>{t(m.result.ties, { count: tied })}</span>}
+      </p>
+      {times.local(best.slot) && <p className="text-note">{times.local(best.slot)}</p>}
+    </>
   );
+  /** 行ける人が多いほど、ほほえみが深くなる */
+  const smile = best.yes.length / answers.length;
   const list = (
-    <Panel className="pb-g3">
+    <Panel>
       <SectionTitle title={m.result.rows} note={m.result.rowsNote} />
+      <p className="text-note text-muted">
+        {admin
+          ? decided
+            ? m.result.decidedAdminLead
+            : m.result.lead
+          : decided
+            ? m.result.decidedLead
+            : m.result.guestLead}
+      </p>
       <ul className="mt-g1">
         {rows.map((row) => (
           <Row
@@ -326,87 +299,103 @@ export function ResultView(
   );
   if (!admin)
     return (
-      <Column>
-        <PageTitle event={plan.title} title={m.result.title}>
-          {decided ? m.result.decidedLead : m.result.guestLead}
-        </PageTitle>
-        {hero}
+      <Screen
+        smile={smile}
+        stage={stage}
+        dock={
+          canAnswer && (
+            <Dock>
+              <Button variant="dock" size="lg" onClick={() => show('answer')}>
+                <Pencil className="size-[1.125rem]" aria-hidden="true" />
+                {mine ? m.result.editMine : m.result.mine}
+              </Button>
+            </Dock>
+          )
+        }
+      >
         {list}
         <Comments data={data} />
-        {canAnswer && (
-          <Actions>
-            <Button onClick={() => show('answer')}>
-              <Pencil className="size-[1.125rem]" aria-hidden="true" />
-              {mine ? m.result.editMine : m.result.mine}
-            </Button>
-          </Actions>
-        )}
         <Footer />
-      </Column>
+      </Screen>
     );
   return (
-    <>
-      <PageTitle event={plan.title} title={m.result.title}>
-        {decided ? m.result.decidedAdminLead : m.result.lead}
-      </PageTitle>
-      {hero}
-      <Split
-        main={list}
-        side={
-          <>
-            <Panel className="py-0 xl:hidden">
-              <RowButton
-                title={m.result.people}
-                note={t(m.common.people, { count: answers.length })}
-                onClick={() => show('people')}
-              />
-            </Panel>
-            <div className="hidden xl:block">
-              <PeopleCard {...props} />
-            </div>
-            <Panel className="py-0">
-              <RowButton
-                title={mine ? m.result.editMine : m.result.mine}
-                onClick={() => show('answer')}
-              />
-            </Panel>
-            {!decided && <RemindCard data={data} show={show} closed={closed} link={link} />}
-            <Actions>
-              <Button variant="quiet" size="sm" className="px-0" onClick={() => show('settings')}>
-                {m.result.settings}
-              </Button>
-            </Actions>
-          </>
-        }
-      />
-    </>
+    <Screen
+      smile={smile}
+      stage={stage}
+      dock={
+        <Dock info={slotName(best.slot)}>
+          {decided ? (
+            <Button variant="dock" size="lg" onClick={() => show('decided')}>
+              {m.result.seeDecision}
+            </Button>
+          ) : (
+            <Button variant="dock" size="lg" onClick={() => void decide(best.slot)}>
+              <Check className="size-[1.125rem]" aria-hidden="true" />
+              {m.result.decide}
+            </Button>
+          )}
+        </Dock>
+      }
+    >
+      {list}
+      {!decided && <RemindCard data={data} show={show} closed={closed} link={link} />}
+      <Panel className="pt-g1">
+        <RowButton
+          title={m.result.people}
+          note={t(m.common.people, { count: answers.length })}
+          onClick={() => show('people')}
+        />
+        <RowButton
+          title={mine ? m.result.editMine : m.result.mine}
+          onClick={() => show('answer')}
+        />
+        <RowButton title={m.result.settings} onClick={() => show('settings')} />
+      </Panel>
+    </Screen>
   );
 }
 
 /** 幹事が見る、まだ回答がない画面 */
 export function EmptyResult({ id, data, show }: EventProps) {
   const { messages: m, t } = useI18n();
-  const { text } = useInvitation({ id, data });
+  const { link, text } = useInvitation({ id, data });
   const { plan } = data;
   const times = useTimes(plan);
+  const copy = useCopy();
+  const send = useSend();
   return (
-    <>
-      <PageTitle event={plan.title} title={m.result.title}>
-        {m.send.emptyLead}
-      </PageTitle>
-      <Panel tone="accent" className="flex flex-col gap-g3">
-        <div className="flex items-center gap-g3">
-          <BrandIcon bare mood="wait" />
-          <h2 className="text-head font-extrabold">{m.send.empty}</h2>
-        </div>
-        <p className="rounded-control bg-paper p-g3 text-note whitespace-pre-line wrap-anywhere">
-          {text}
-          <span className="block text-muted">{m.send.plusLink}</span>
-        </p>
-        <ShareButtons id={id} data={data} />
-        <NoticeSwitch deadline={plan.deadline} />
-      </Panel>
-      <Panel className={cn('flex flex-col gap-g3 pb-g2')}>
+    <Screen
+      smile={0.4}
+      stage={
+        <>
+          <PageTitle small event={plan.title} title={m.result.title} />
+          <div className="mt-g3 flex items-center gap-g3">
+            <BrandIcon bare mood="wait" className="size-[3.4375rem]" />
+            <div className="min-w-0">
+              <h2 className="text-head font-extrabold">{m.send.empty}</h2>
+              <p className="text-note">{m.send.emptyLead}</p>
+            </div>
+          </div>
+          <p className="mt-g3 rounded-panel rounded-br-none bg-paper p-g3 text-note whitespace-pre-line wrap-anywhere">
+            {text}
+            <span className="block text-muted">{m.send.plusLink}</span>
+          </p>
+          <NoticeSwitch deadline={plan.deadline} />
+        </>
+      }
+      dock={
+        <Dock>
+          <Button variant="ghost" size="lg" onClick={() => void copy(link())}>
+            <Link2 className="size-[1.125rem]" aria-hidden="true" />
+            {m.send.link}
+          </Button>
+          <Button variant="dock" size="lg" onClick={() => void send(`${text}\n${link()}`)}>
+            <SendLabel copy={m.send.message} />
+          </Button>
+        </Dock>
+      }
+    >
+      <Panel className="flex flex-col gap-g3">
         <SectionTitle
           title={t(m.create.slots, { count: plan.slots.length })}
           note={times.heading}
@@ -416,20 +405,12 @@ export function EmptyResult({ id, data, show }: EventProps) {
             <DateTile key={slot.id} slot={slot} tone="soft" />
           ))}
         </div>
-        <Actions>
-          <Button variant="quiet" size="sm" className="px-0" onClick={() => show('slots')}>
-            {m.settings.slots}
-          </Button>
-        </Actions>
       </Panel>
-      <Panel className="py-0">
+      <Panel className="pt-g1">
+        <RowButton title={m.settings.slots} onClick={() => show('slots')} />
         <RowButton title={m.result.mine} onClick={() => show('answer')} />
+        <RowButton title={m.result.settings} onClick={() => show('settings')} />
       </Panel>
-      <Actions>
-        <Button variant="quiet" size="sm" className="px-0" onClick={() => show('settings')}>
-          {m.result.settings}
-        </Button>
-      </Actions>
-    </>
+    </Screen>
   );
 }

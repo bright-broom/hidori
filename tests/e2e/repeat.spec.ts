@@ -39,7 +39,7 @@ test('past schedules move to their own group and can be planned again', async ({
   await expect(page.getByLabel('イベント名').filter({ visible: true })).toHaveValue(
     '月いちの飲み会',
   );
-  await expect(page.getByText('候補 0件')).toBeVisible();
+  await expect(page.getByText('候補の日を選んでください')).toBeVisible();
 
   // 参加した人には、作り直すボタンを出さない
   await haru.clock.setFixedTime(later(3));

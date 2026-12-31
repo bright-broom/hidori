@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { MessageSample } from '@/components/message-sample';
 import { OccasionLinks } from '@/components/occasion-links';
 import { Phrases } from '@/components/phrases';
-import { Footer, Shell } from '@/components/shell';
+import { Footer, Hero, Shell } from '@/components/shell';
 import { DateTile } from '@/components/slots';
 import { Actions, Button, Panel } from '@/components/ui';
 import type { I18n } from '@/i18n/create';
@@ -26,41 +26,37 @@ export function OccasionScreen({
     </Button>
   );
   return (
-    <Shell>
-      <div className="flex flex-col gap-16 pt-g2 lg:gap-24">
-        <Panel
-          tone="accent"
-          className="grid items-center gap-g5 lg:grid-cols-[minmax(0,1.618fr)_minmax(0,1fr)] lg:gap-16 lg:p-16"
-        >
-          <div className="flex flex-col gap-g4">
-            <h1 className="text-title font-extrabold tracking-tight sm:text-hero sm:leading-tight">
-              <Phrases text={text.heading} />
-            </h1>
-            <p className="max-w-[34rem]">{text.lead}</p>
-            <div className="flex">{start}</div>
+    <Shell wide>
+      <Hero className="grid items-center gap-g5 lg:grid-cols-[minmax(0,1.618fr)_minmax(0,1fr)] lg:gap-16">
+        <div className="flex flex-col gap-g4">
+          <h1 className="text-title font-extrabold tracking-tight sm:text-hero sm:leading-tight">
+            <Phrases text={text.heading} />
+          </h1>
+          <p className="max-w-[34rem]">{text.lead}</p>
+          <div className="flex">{start}</div>
+        </div>
+        <div className="flex min-w-0 flex-col gap-g3 rounded-panel bg-paper p-g4">
+          <p className="text-note text-muted">{shared.sample}</p>
+          <p className="text-head font-extrabold">{m.create.presets[occasion]}</p>
+          <div className="flex flex-wrap items-center gap-g2">
+            {times.map((time) => (
+              <span
+                key={time}
+                className="rounded-control bg-main px-g3 py-g1 text-note font-bold text-sub"
+              >
+                {from(time)}
+              </span>
+            ))}
           </div>
-          <div className="flex min-w-0 flex-col gap-g3 rounded-panel bg-paper p-g4">
-            <p className="text-note text-muted">{shared.sample}</p>
-            <p className="text-head font-extrabold">{m.create.presets[occasion]}</p>
-            <div className="flex flex-wrap items-center gap-g2">
-              {times.map((time) => (
-                <span
-                  key={time}
-                  className="rounded-control bg-main px-g3 py-g1 text-note font-bold text-sub"
-                >
-                  {from(time)}
-                </span>
-              ))}
-            </div>
-            <p className="mt-g2 text-note text-muted">{shared.pick}</p>
-            <div className="flex flex-wrap gap-g2">
-              {dates.map((date) => (
-                <DateTile key={date} slot={{ id: date, date, time: '', text: '' }} tone="soft" />
-              ))}
-            </div>
+          <p className="mt-g2 text-note text-muted">{shared.pick}</p>
+          <div className="flex flex-wrap gap-g2">
+            {dates.map((date) => (
+              <DateTile key={date} slot={{ id: date, date, time: '', text: '' }} tone="soft" />
+            ))}
           </div>
-        </Panel>
-
+        </div>
+      </Hero>
+      <div className="mx-auto flex w-full max-w-[76rem] flex-col gap-16 px-4 pt-g5 pb-g5 lg:gap-24 lg:px-g5 lg:pt-16">
         <section>
           <h2 className="text-title font-extrabold">{shared.tips}</h2>
           <dl className="mt-g4 grid gap-x-16 gap-y-g5 sm:grid-cols-2">

@@ -11,16 +11,15 @@ import {
 } from 'lucide-react';
 import { DatePicker } from '@/components/date-picker';
 import { AddField, AddTime, OptionFields } from '@/components/options';
-import { useCopy } from '@/components/shell';
+import { Dock, Screen, useCopy } from '@/components/shell';
 import {
   Actions,
   Button,
-  Field,
   PageTitle,
   Panel,
   RowButton,
   SectionTitle,
-  TextInput,
+  StageInput,
   Warning,
 } from '@/components/ui';
 import { useConfirm } from '@/components/ui/confirm';
@@ -45,11 +44,26 @@ export function SettingsView({
   const repeat = useRepeat();
   const { plan, answers } = data;
   return (
-    <>
-      <PageTitle event={plan.title} title={m.settings.title}>
-        {m.settings.lead}
-      </PageTitle>
-      <Panel className="py-g2">
+    <Screen
+      stage={
+        <PageTitle event={plan.title} title={m.settings.title}>
+          {m.settings.lead}
+        </PageTitle>
+      }
+      dock={
+        <Dock>
+          <Button
+            variant="dock"
+            size="lg"
+            onClick={() => show(plan.decided ? 'decided' : 'result')}
+          >
+            <ArrowLeft className="size-[1.125rem]" aria-hidden="true" />
+            {plan.decided ? m.steps.decided : m.people.back}
+          </Button>
+        </Dock>
+      }
+    >
+      <Panel className="pt-g2">
         {!plan.decided && (
           <RowButton
             icon={CalendarDays}
@@ -85,7 +99,7 @@ export function SettingsView({
           </Button>
         </Actions>
       </Panel>
-      <Panel className="py-g2">
+      <Panel className="pt-g2">
         <RowButton
           icon={Trash2}
           title={m.settings.remove}
@@ -100,36 +114,32 @@ export function SettingsView({
           }}
         />
       </Panel>
-      <Actions>
-        <Button variant="outline" onClick={() => show(plan.decided ? 'decided' : 'result')}>
-          <ArrowLeft className="size-[1.125rem]" aria-hidden="true" />
-          {plan.decided ? m.steps.decided : m.people.back}
-        </Button>
-      </Actions>
-    </>
+    </Screen>
   );
 }
 
-function SaveRow({
+function SaveDock({
+  info,
   disabled,
   onCancel,
   onSave,
 }: {
+  info?: string;
   disabled: boolean;
   onCancel: () => void;
   onSave: () => void;
 }) {
   const { messages: m } = useI18n();
   return (
-    <Actions>
-      <Button variant="paper" size="lg" onClick={onCancel}>
+    <Dock info={info}>
+      <Button variant="ghost" size="lg" onClick={onCancel}>
         {m.common.cancel}
       </Button>
-      <Button size="lg" disabled={disabled} onClick={onSave}>
+      <Button variant="dock" size="lg" disabled={disabled} onClick={onSave}>
         <Check className="size-[1.125rem]" aria-hidden="true" />
         {m.common.save}
       </Button>
-    </Actions>
+    </Dock>
   );
 }
 
@@ -150,33 +160,40 @@ export function EditSlots({ data, show, change }: EventProps) {
     return before && compareSlots(before, slot) ? [{ before, slot }] : [];
   });
   const unchanged = JSON.stringify(slots) === JSON.stringify(original);
+  const warned = answers.length > 0 && removed.length + added.length + moved.length > 0;
   return (
-    <>
-      <PageTitle event={plan.title} title={m.edit.title}>
-        {m.edit.lead}
-      </PageTitle>
-      <Panel>
-        <DatePicker
-          slots={slots}
-          times={times}
-          original={original}
-          onSlots={setSlots}
-          onTimes={setTimes}
-        />
-      </Panel>
-      <Panel className="flex flex-col gap-g4">
-        <AddTime id="edit-time" onAdd={(time) => setTimes([...new Set([...times, time])])} />
-        <AddField
-          id="edit-text"
-          label={m.options.text}
-          placeholder={m.options.textPlaceholder}
-          onAdd={(text) => {
-            if (slots.length < LIMITS.slots)
-              setSlots([...slots, { id: newId(), date: '', time: '', text }]);
+    <Screen
+      smile={Math.min(slots.length, 4) / 4}
+      stage={
+        <PageTitle event={plan.title} title={m.edit.title}>
+          {m.edit.lead}
+        </PageTitle>
+      }
+      dock={
+        <SaveDock
+          info={
+            warned
+              ? t(m.edit.warning, { count: answers.length })
+              : t(m.create.slots, { count: slots.length })
+          }
+          disabled={!slots.length || unchanged || saving}
+          onCancel={() => show('settings')}
+          onSave={async () => {
+            setSaving(true);
+            if (await change({ ...plan, slots })) show('result');
+            else setSaving(false);
           }}
         />
-      </Panel>
-      {answers.length > 0 && removed.length + added.length + moved.length > 0 && (
+      }
+    >
+      <DatePicker
+        slots={slots}
+        times={times}
+        original={original}
+        onSlots={setSlots}
+        onTimes={setTimes}
+      />
+      {warned && (
         <Warning title={t(m.edit.warning, { count: answers.length })}>
           {[
             {
@@ -196,16 +213,19 @@ export function EditSlots({ data, show, change }: EventProps) {
           )}
         </Warning>
       )}
-      <SaveRow
-        disabled={!slots.length || unchanged || saving}
-        onCancel={() => show('settings')}
-        onSave={async () => {
-          setSaving(true);
-          if (await change({ ...plan, slots })) show('result');
-          else setSaving(false);
-        }}
-      />
-    </>
+      <Panel className="flex flex-col gap-g4">
+        <AddTime id="edit-time" onAdd={(time) => setTimes([...new Set([...times, time])])} />
+        <AddField
+          id="edit-text"
+          label={m.options.text}
+          placeholder={m.options.textPlaceholder}
+          onAdd={(text) => {
+            if (slots.length < LIMITS.slots)
+              setSlots([...slots, { id: newId(), date: '', time: '', text }]);
+          }}
+        />
+      </Panel>
+    </Screen>
   );
 }
 export function EditDetails({ data, show, change }: EventProps) {
@@ -221,38 +241,43 @@ export function EditDetails({ data, show, change }: EventProps) {
   });
   const [saving, setSaving] = useState(false);
   return (
-    <>
-      <PageTitle event={plan.title} title={m.edit.details}>
-        {m.edit.lead}
-      </PageTitle>
-      <Panel>
-        <Field id="edit-title" label={m.create.name}>
-          <TextInput
+    <Screen
+      stage={
+        <>
+          <PageTitle small event={plan.title} title={m.edit.details}>
+            {m.edit.lead}
+          </PageTitle>
+          <StageInput
+            label={m.create.name}
             id="edit-title"
-            strong
+            className="mt-g2"
             maxLength={LIMITS.title}
+            placeholder={m.create.name}
             value={value.title}
             onChange={({ target }) => setValue({ ...value, title: target.value })}
           />
-        </Field>
-      </Panel>
+        </>
+      }
+      dock={
+        <SaveDock
+          disabled={!value.title.trim() || saving}
+          onCancel={() => show('settings')}
+          onSave={async () => {
+            setSaving(true);
+            const { hidden, ...rest } = value;
+            const next = { ...rest, title: rest.title.trim(), memo: rest.memo.trim() };
+            if (await change({ ...plan, ...next }, hidden)) show('settings');
+            else setSaving(false);
+          }}
+        />
+      }
+    >
       <OptionFields
         value={value}
         first={firstDate(plan.slots)}
         locked={data.hidden && data.answers.length > 0}
         onChange={(patch) => setValue({ ...value, ...patch })}
       />
-      <SaveRow
-        disabled={!value.title.trim() || saving}
-        onCancel={() => show('settings')}
-        onSave={async () => {
-          setSaving(true);
-          const { hidden, ...rest } = value;
-          const next = { ...rest, title: rest.title.trim(), memo: rest.memo.trim() };
-          if (await change({ ...plan, ...next }, hidden)) show('settings');
-          else setSaving(false);
-        }}
-      />
-    </>
+    </Screen>
   );
 }

@@ -58,7 +58,11 @@ export function BigDate({ slot, size }: { slot: Slot; size: 'hero' | 'mega' }) {
     <p
       className={cn(
         'font-extrabold tracking-[-0.04em] whitespace-nowrap',
-        size === 'hero' ? 'text-hero' : locale === 'ja' ? 'text-mega' : 'text-hero sm:text-mega',
+        size === 'hero'
+          ? 'text-hero'
+          : locale === 'ja'
+            ? 'text-mega lg:text-[8rem]'
+            : 'text-hero sm:text-mega',
       )}
     >
       {day(slot.date)}

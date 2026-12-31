@@ -1,4 +1,5 @@
 'use client';
+import { useState } from 'react';
 import type { ComponentProps, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react';
 import { ChevronRight, Circle, Star, Triangle, X, type LucideIcon } from 'lucide-react';
 import { personColor } from '@/design/theme';
@@ -9,37 +10,49 @@ import { cn } from '@/lib/utils';
 export { Button } from './button';
 export { Sheet } from './sheet';
 
+/** 白い紙の上の1区切り。枠を重ねず、線と余白で分ける。card は、柚子色の面に置く白い札 */
 export function Panel({
-  tone = 'paper',
+  tone = 'plain',
   className,
   ...props
-}: ComponentProps<'section'> & { tone?: 'paper' | 'accent' }) {
+}: ComponentProps<'section'> & { tone?: 'plain' | 'card' | 'accent' }) {
   return (
     <section
       {...props}
       className={cn(
-        'min-w-0 rounded-panel p-g4',
-        tone === 'accent' ? 'bg-accent' : 'bg-paper',
+        'min-w-0',
+        tone === 'plain' && 'border-t border-soft pt-g4 first:border-t-0 first:pt-0',
+        tone === 'card' && 'rounded-panel bg-paper p-g4',
+        tone === 'accent' && 'rounded-panel bg-accent p-g4',
         className,
       )}
     />
   );
 }
-/** 画面の見出し。何をする画面かを最初に伝える */
+/** 画面の見出し。何をする画面かを最初に伝える。small は、主役がほかにある画面で使う */
 export function PageTitle({
   event,
   title,
+  small = false,
   children,
 }: {
   event?: string;
   title: string;
+  small?: boolean;
   children?: ReactNode;
 }) {
   return (
     <div>
-      {event && <p className="mb-0.5 text-note font-bold wrap-anywhere">{event}</p>}
-      <h1 className="text-title font-extrabold wrap-anywhere">{title}</h1>
-      {children && <p className="mt-g1 text-note text-muted">{children}</p>}
+      {event && <p className="text-note font-bold wrap-anywhere">{event}</p>}
+      <h1
+        className={cn(
+          'font-extrabold tracking-tight wrap-anywhere',
+          small ? 'text-head' : 'text-title lg:text-[2.75rem]',
+        )}
+      >
+        {title}
+      </h1>
+      {children && <p className="mt-g1 text-note">{children}</p>}
     </div>
   );
 }
@@ -119,11 +132,14 @@ export function MarkSwitch({
   labels: Record<Mark, string>;
   onChange: (mark: Mark) => void;
 }) {
+  // 開いたときから選ばれている印は動かさず、押したときだけ応える
+  const [lively, setLively] = useState(false);
   return (
     <div
       role="group"
       aria-label={label}
-      className="flex w-[61.8%] shrink-0 rounded-control bg-soft p-0.5"
+      data-lively={lively || undefined}
+      className="group flex w-[61.8%] shrink-0 gap-g1"
     >
       {([2, 1, 0] as const).map((mark) => (
         <button
@@ -131,13 +147,16 @@ export function MarkSwitch({
           type="button"
           aria-pressed={value === mark}
           aria-label={`${label} ${labels[mark]}`}
-          onClick={() => onChange(mark)}
+          onClick={() => {
+            setLively(true);
+            onChange(mark);
+          }}
           className={cn(
-            'flex h-[3.1875rem] flex-1 items-center justify-center rounded-inner transition-colors duration-120',
-            value === mark ? markStyle[mark] : 'text-muted',
+            'flex h-14 flex-1 items-center justify-center rounded-control transition-colors duration-120',
+            value === mark ? cn('group-data-lively:pop', markStyle[mark]) : 'bg-canvas text-muted',
           )}
         >
-          <MarkIcon mark={mark} className="size-5" />
+          <MarkIcon mark={mark} className="size-[1.375rem]" />
         </button>
       ))}
     </div>
@@ -156,7 +175,7 @@ export function Choices<T extends string | number>({
   onSelect: (value: T) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap rounded-control bg-soft p-0.5">
+    <div role="group" aria-label={label} className="flex flex-wrap gap-1 min-[360px]:gap-g1">
       {options.map((option) => (
         <button
           key={option.value}
@@ -164,8 +183,8 @@ export function Choices<T extends string | number>({
           aria-pressed={selected.includes(option.value)}
           onClick={() => onSelect(option.value)}
           className={cn(
-            'min-h-11 min-w-12 flex-1 rounded-inner px-1 text-note font-bold transition-colors duration-120',
-            selected.includes(option.value) && 'bg-main text-sub',
+            'min-h-11 min-w-11 flex-auto rounded-full px-1 min-[360px]:px-g2 text-note font-bold whitespace-nowrap transition-colors duration-120',
+            selected.includes(option.value) ? 'bg-main text-sub' : 'bg-canvas',
           )}
         >
           {option.label}
@@ -214,6 +233,32 @@ export function TextInput({
       {...props}
       className={cn(fieldStyle, 'h-12', strong ? 'text-head font-bold' : 'text-base', className)}
     />
+  );
+}
+/** 柚子色の面に、直接書き込む欄。枠ではなく下線だけにする */
+export function StageInput({
+  label,
+  className,
+  children,
+  ...props
+}: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+  return (
+    <div
+      className={cn(
+        'flex flex-wrap items-center gap-g1 border-b-[3px] border-main focus-within:border-b-[5px] has-aria-invalid:border-dashed',
+        className,
+      )}
+    >
+      <label htmlFor={props.id} className="sr-only">
+        {label}
+      </label>
+      <input
+        {...props}
+        className="h-[3.25rem] min-w-[7.5rem] flex-1 bg-transparent text-head font-extrabold placeholder:font-bold placeholder:text-muted focus-visible:outline-none lg:h-16 lg:text-title"
+      />
+      {/* 同じ行に置く近道 */}
+      {children}
+    </div>
   );
 }
 export function TextArea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
@@ -312,12 +357,15 @@ export function DayButton({
   selected,
   label,
   tone = '',
+  now = false,
   children,
   ...props
 }: Omit<ComponentProps<'button'>, 'className'> & {
   selected: boolean;
   label: string;
   tone?: DayTone;
+  /** 今日 */
+  now?: boolean;
 }) {
   return (
     <button
@@ -326,11 +374,26 @@ export function DayButton({
       aria-pressed={selected}
       aria-label={label}
       className={cn(
-        'h-11 w-full max-w-11 justify-self-center rounded-control transition-colors duration-120 disabled:text-line',
-        selected ? 'bg-accent font-extrabold' : cn('font-medium', dayTones[tone]),
+        'relative mx-0.5 h-11 rounded-control text-[1.0625rem] select-none disabled:text-line lg:h-16 lg:text-head',
+        selected
+          ? 'group-data-lively:pop bg-accent pb-[0.5625rem] font-extrabold'
+          : cn('font-semibold', dayTones[tone]),
       )}
     >
       {children}
+      {selected ? (
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-[0.4375rem] mx-auto h-[0.4375rem] w-4 lg:bottom-3 rounded-b-full border-b-[2.5px] border-main"
+        />
+      ) : (
+        now && (
+          <span
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-1.5 mx-auto size-1 rounded-full bg-main"
+          />
+        )
+      )}
     </button>
   );
 }
@@ -350,7 +413,7 @@ export function WeekdayButton({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className={cn('h-11 text-note', dayTones[tone] || 'text-muted')}
+      className={cn('h-11 text-note font-bold', dayTones[tone] || 'text-muted')}
     >
       {children}
     </button>

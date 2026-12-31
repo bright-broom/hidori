@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Actions, Button, Choices, Field, Panel, TextArea, TextInput } from '@/components/ui';
+import { Actions, Button, Choices, Field, TextArea, TextInput } from '@/components/ui';
 import { useI18n } from '@/i18n/context';
 import { addDays, joinTime, today } from '@/lib/domain/time';
 import { LIMITS } from '@/lib/domain/types';
@@ -30,7 +30,7 @@ export function OptionFields({
   const now = today();
   const lengths = [...new Set([60, 120, 180, value.minutes])].toSorted((a, b) => a - b);
   return (
-    <Panel className="flex flex-col gap-g4">
+    <div className="flex flex-col gap-g4">
       <div className="flex flex-col gap-g2">
         <Field id="deadline" label={m.options.deadline}>
           <TextInput
@@ -114,7 +114,7 @@ export function OptionFields({
           onChange={({ target }) => onChange({ memo: target.value })}
         />
       </Field>
-    </Panel>
+    </div>
   );
 }
 /** 時刻を足す。終わりも入れると「19:00〜21:00」の候補になる */

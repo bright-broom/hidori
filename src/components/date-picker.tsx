@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState, type PointerEvent } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   Actions,
@@ -59,6 +59,8 @@ export function DatePicker({
     const first = slots.find(({ date }) => date >= now)?.date ?? now;
     return first.slice(0, 7);
   });
+  // 開いたときから選ばれている日は動かさず、押したときだけ応える
+  const [lively, setLively] = useState(false);
   const [editing, setEditing] = useState<Slot | null>(null);
   const { blanks, days } = shownDays(month, now);
   const lastMonth = days[days.length - 1].slice(0, 7);
@@ -72,7 +74,10 @@ export function DatePicker({
   /** 選んだ時刻がどれも過ぎている日は、候補にできない */
   const past = (date: string) => times.every((value) => isPast(date, splitTime(value).time));
 
-  const change = (next: Slot[]) => onSlots(next.toSorted(compareSlots).slice(0, LIMITS.slots));
+  const change = (next: Slot[]) => {
+    setLively(true);
+    onSlots(next.toSorted(compareSlots).slice(0, LIMITS.slots));
+  };
   function slotsFor(date: string): Slot[] {
     // 直している途中で消した日を選び直したら、前の回答が残るように同じ番号へ戻す
     const before = (original ?? []).filter(
@@ -92,6 +97,53 @@ export function DatePicker({
         : [...slots, ...dates.filter((date) => !picked.has(date)).flatMap(slotsFor)],
     );
   }
+  /** 指でなぞっているあいだの状態。始めた日が候補なら消し、違えば足す */
+  const drag = useRef<{
+    from: string;
+    x: number;
+    y: number;
+    add: boolean;
+    base: readonly Slot[];
+    dates: Set<string>;
+  } | null>(null);
+  const dragged = useRef(false);
+  const dateAt = (x: number, y: number) =>
+    document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-date]:not(:disabled)')?.dataset
+      .date;
+  function startDrag({ clientX: x, clientY: y, button }: PointerEvent) {
+    dragged.current = false;
+    const from = button ? undefined : dateAt(x, y);
+    drag.current = from
+      ? { from, x, y, add: !picked.has(from), base: slots, dates: new Set([from]) }
+      : null;
+  }
+  function moveDrag({ clientX, clientY }: PointerEvent) {
+    const now = drag.current;
+    if (!now) return;
+    const { size } = now.dates;
+    // 速く動かしても、間の日を飛ばさない
+    const steps = Math.ceil(Math.hypot(clientX - now.x, clientY - now.y) / 12);
+    for (let step = 1; step <= steps; step++) {
+      const date = dateAt(
+        now.x + ((clientX - now.x) * step) / steps,
+        now.y + ((clientY - now.y) * step) / steps,
+      );
+      if (date) now.dates.add(date);
+    }
+    now.x = clientX;
+    now.y = clientY;
+    if (now.dates.size === size) return;
+    dragged.current = true;
+    const had = new Set(now.base.map(({ date }) => date));
+    change(
+      now.add
+        ? [...now.base, ...[...now.dates].filter((date) => !had.has(date)).flatMap(slotsFor)]
+        : now.base.filter(({ date }) => !now.dates.has(date)),
+    );
+  }
+  const endDrag = () => {
+    drag.current = null;
+  };
   const removed = original?.filter(({ id }) => !slots.some((slot) => slot.id === id)) ?? [];
   // 足した候補と、日時を変えた候補
   const added = new Set(
@@ -113,32 +165,28 @@ export function DatePicker({
             value,
             label: value.includes('-') ? from(value) : value || m.common.allDay,
           })),
+          { value: '&', label: m.create.dayAndNight },
           ...(onOther ? [{ value: '+', label: m.create.otherTime }] : []),
         ]}
         selected={times}
         onSelect={(time) => {
           if (time === '+') onOther?.();
+          else if (time === '&') onTimes(DAY_AND_NIGHT);
           else if (!times.includes(time)) onTimes([...times, time]);
           else if (times.length > 1) onTimes(times.filter((item) => item !== time));
         }}
       />
-      <div className="flex items-center justify-between gap-g3">
-        <p className="text-note text-muted">{onOther ? m.create.timesRange : m.create.timesNote}</p>
-        <Button
-          variant="outline"
-          size="sm"
-          className="shrink-0 px-3"
-          onClick={() => onTimes(DAY_AND_NIGHT)}
-        >
-          {m.create.dayAndNight}
-        </Button>
-      </div>
-      <div className="flex items-center justify-between">
+      <div className="mt-g1 flex items-center justify-between">
         <strong className="text-head font-extrabold" aria-live="polite">
           {lastMonth === month
             ? fullMonth(month)
             : t(m.create.monthSpan, { from: monthName(month), to: monthName(lastMonth) })}
         </strong>
+        {!slots.length && (
+          <span className="ms-auto hidden text-note text-muted min-[360px]:block">
+            {m.create.dragHint}
+          </span>
+        )}
         <span className="-me-2.5 flex">
           <Button
             variant="quiet"
@@ -161,7 +209,16 @@ export function DatePicker({
           </Button>
         </span>
       </div>
-      <div className="-mx-3 grid grid-cols-7 min-[360px]:-mx-1 gap-y-0.5">
+      {/* 縦の動きは画面を送り、横の動きは日を続けて選ぶ */}
+      <div
+        data-lively={lively || undefined}
+        className="group -mx-g2 grid touch-pan-y grid-cols-7 gap-y-0.5"
+        onPointerDown={startDrag}
+        onPointerMove={moveDrag}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onPointerLeave={endDrag}
+      >
         {weekdays.map((weekday, index) => (
           <WeekdayButton
             key={weekday}
@@ -181,11 +238,17 @@ export function DatePicker({
         {days.map((date, index) => (
           <DayButton
             key={date}
+            data-date={date}
+            now={date === now}
             selected={picked.has(date)}
             label={holiday(date) ? t(m.create.holiday, { day: fullDay(date) }) : fullDay(date)}
             tone={holiday(date) ? 'sunday' : weekdayTone((blanks + index) % 7)}
             disabled={past(date) && !picked.has(date)}
-            onClick={() => toggle([date])}
+            onClick={() => {
+              // なぞって選んだ直後の「押した」は、二重に数えない
+              if (!dragged.current) toggle([date]);
+              dragged.current = false;
+            }}
           >
             {/* 続けて出した翌月は、月の変わり目が分かるようにする */}
             {lastMonth !== month && date === `${lastMonth}-01`
@@ -195,7 +258,7 @@ export function DatePicker({
         ))}
       </div>
       {!slots.length && !removed.length && (
-        <p className="text-note text-muted">{m.create.noSlots}</p>
+        <p className="text-note text-muted">{m.create.weekdayHint}</p>
       )}
       <ul className="flex flex-wrap gap-g2">
         {[...slots, ...removed].toSorted(compareSlots).map((slot) => {

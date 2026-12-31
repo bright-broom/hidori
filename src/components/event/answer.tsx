@@ -1,10 +1,9 @@
 'use client';
 import { useState } from 'react';
-import { ArrowRight, ChevronRight, LockKeyhole } from 'lucide-react';
-import { Column, Footer, Invite } from '@/components/shell';
+import { ChevronRight, LockKeyhole } from 'lucide-react';
+import { Dock, Footer, Invite, Screen } from '@/components/shell';
 import { DateTile, useTimes } from '@/components/slots';
 import {
-  Actions,
   Avatar,
   Button,
   Crowd,
@@ -13,6 +12,7 @@ import {
   MarkSwitch,
   PageTitle,
   Panel,
+  StageInput,
   Tap,
   TextInput,
   Warning,
@@ -30,7 +30,8 @@ import {
 } from '@/lib/store';
 import type { EventProps } from './types';
 
-function EventPanel({
+/** どの日程かを、いちばん上で伝える */
+function EventHead({
   data,
   note,
   onView,
@@ -49,12 +50,12 @@ function EventPanel({
     </>
   );
   return (
-    <Panel tone="accent">
+    <>
       <h1 className="text-title font-extrabold wrap-anywhere">{plan.title}</h1>
       {plan.memo && (
         <p className="mt-g1 text-note whitespace-pre-line wrap-anywhere">{plan.memo}</p>
       )}
-      <div className="mt-g4 flex flex-wrap items-center justify-between gap-g2 text-note">
+      <div className="mt-g1 flex min-h-11 flex-wrap items-center justify-between gap-x-g2 text-note">
         <span>
           {note ?? (plan.deadline ? t(m.answer.until, { day: fullDay(plan.deadline) }) : '')}
         </span>
@@ -75,7 +76,7 @@ function EventPanel({
           {m.answer.secret}
         </p>
       )}
-    </Panel>
+    </>
   );
 }
 
@@ -115,21 +116,35 @@ export function AnswerView({
     setInput(next);
     if (own) saveAnswerDraft(id, next);
   }
-  const fill = (mark: Mark, all: boolean) =>
-    update({
-      marks: Object.fromEntries(
-        plan.slots.map((slot) => [slot.id, (all ? undefined : input.marks[slot.id]) ?? mark]),
-      ),
-    });
-  async function send() {
-    if (!name || left || same || state === 'sending') return;
+  const filled = (mark: Mark, all: boolean) =>
+    Object.fromEntries(
+      plan.slots.map((slot) => [slot.id, (all ? undefined : input.marks[slot.id]) ?? mark]),
+    );
+  const fill = (mark: Mark, all: boolean) => update({ marks: filled(mark, all) });
+  /** 足りないものがあれば、そこへ連れていく。行ける日だけ選んであれば、残りを×にして送る */
+  function submit() {
+    if (!name || same) {
+      document.getElementById('name')?.focus();
+      return;
+    }
+    if (!begun) {
+      document.getElementById('marks')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
+    const marks = filled(0, false);
+    if (left) update({ marks });
+    void send(marks);
+  }
+  const begun = left < plan.slots.length;
+  async function send(marks = input.marks) {
+    if (state === 'sending') return;
     setState('sending');
     try {
       await onSend({
         name,
         comment: input.comment.trim(),
         open,
-        marks: Object.fromEntries(plan.slots.map((slot) => [slot.id, input.marks[slot.id]])),
+        marks: Object.fromEntries(plan.slots.map((slot) => [slot.id, marks[slot.id]])),
       });
       if (own) {
         clearAnswerDraft(id);
@@ -140,150 +155,175 @@ export function AnswerView({
     }
   }
   const failed = state !== 'idle' && state !== 'sending';
-  const reason = !name ? m.answer.needName : left ? t(m.answer.left, { count: left }) : '';
-  const button = (label: string) => (
-    <Button type="submit" size="lg" disabled={!!reason || same || state === 'sending'}>
-      {state === 'sending' ? m.answer.sending : label}
-      {failed && <ArrowRight className="size-[1.125rem]" aria-hidden="true" />}
-    </Button>
-  );
+  const ready = !!name && !same && begun;
+  const reason = !name
+    ? m.answer.needName
+    : same
+      ? m.answer.otherName
+      : left
+        ? t(begun ? m.answer.leftShort : m.answer.left, { count: left })
+        : name;
+  const label = failed
+    ? m.answer.retry
+    : left && ready
+      ? t(m.answer.sendRest, { count: left })
+      : current
+        ? m.answer.update
+        : m.answer.submit;
   return (
-    <Column wide>
-      <form
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          void send();
-        }}
-        className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.618fr)] lg:gap-g4"
-      >
-        <EventPanel data={data} onView={own ? () => show('result') : undefined} />
-        <div className="flex min-w-0 flex-col gap-4">
-          {current && !own && (
-            <p className="font-bold">{t(m.answer.editing, { name: current.name })}</p>
-          )}
-          {current && own && unanswered(plan, current) > 0 && (
-            <p className="font-bold">{m.answer.added}</p>
-          )}
-          <Panel className="flex flex-col gap-g4 lg:p-g5">
-            <Field id="name" label={m.answer.name} error={same ? m.answer.sameName : undefined}>
-              <TextInput
-                id="name"
-                strong
-                autoComplete="nickname"
-                maxLength={LIMITS.name}
-                aria-invalid={same || undefined}
-                aria-describedby={same ? 'name-error' : undefined}
-                value={input.name}
-                onChange={({ target: { value } }) => update({ name: value })}
-              />
-            </Field>
-            <div>
-              <div className="mb-g1 flex items-center justify-between gap-g2">
-                <div>
-                  <h2 className="text-head font-extrabold">{m.answer.availability}</h2>
-                  {times.heading && <p className="text-note text-muted">{times.heading}</p>}
-                </div>
-                <div className="-me-2.5 flex">
-                  <Button
-                    variant="quiet"
-                    size="sm"
-                    className="gap-g1 px-2.5 text-main"
-                    aria-label={m.answer.allYesLabel}
-                    onClick={() => fill(2, true)}
-                  >
-                    {m.answer.allYes}
-                    <MarkIcon mark={2} />
-                  </Button>
-                  <Button
-                    variant="quiet"
-                    size="sm"
-                    className="gap-g1 px-2.5 text-main"
-                    aria-label={m.answer.restNoLabel}
-                    onClick={() => fill(0, false)}
-                  >
-                    {m.answer.restNo}
-                    <MarkIcon mark={0} />
-                  </Button>
-                </div>
-              </div>
-              {times.zoneNote && <p className="mb-g2 text-note text-muted">{times.zoneNote}</p>}
-              <ul>
-                {plan.slots.map((slot) => (
-                  <li key={slot.id} className="flex items-center justify-between gap-g2 py-g1">
-                    <span className="min-w-0 flex-1">
-                      {slot.date ? (
-                        <DateTile slot={slot} start />
-                      ) : (
-                        <span className="font-bold wrap-anywhere">{slot.text}</span>
-                      )}
-                      {(times.of(slot) || times.local(slot)) && (
-                        <span className="block text-note leading-snug text-muted">
-                          {times.of(slot)} {times.local(slot)}
-                        </span>
-                      )}
-                    </span>
-                    <MarkSwitch
-                      label={slotName(slot)}
-                      labels={labels}
-                      value={input.marks[slot.id]}
-                      onChange={(mark) => update({ marks: { ...input.marks, [slot.id]: mark } })}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <Field
-              id="comment"
-              label={m.answer.comment}
-              hint={
-                open
-                  ? m.answer.commentHint
-                  : data.hidden
-                    ? m.answer.commentSecret
-                    : m.common.optional
-              }
-            >
-              <TextInput
-                id="comment"
-                maxLength={LIMITS.comment}
-                placeholder={m.answer.commentPlaceholder}
-                value={input.comment}
-                onChange={({ target: { value } }) => update({ comment: value })}
-              />
-            </Field>
-          </Panel>
-          {failed ? (
-            <Warning title={m.answer.failed}>
-              <p className="text-note">
-                {own && m.answer.failedKept} {m.errors[state]}
+    <form
+      noValidate
+      className="flex flex-1 flex-col"
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+    >
+      <Screen
+        smile={(name ? 0.2 : 0) + 0.8 * (1 - left / plan.slots.length)}
+        stage={
+          <>
+            <EventHead data={data} onView={own ? () => show('result') : undefined} />
+            {current && !own && (
+              <p className="mt-g2 font-bold">{t(m.answer.editing, { name: current.name })}</p>
+            )}
+            {current && own && unanswered(plan, current) > 0 && (
+              <p className="mt-g2 font-bold">{m.answer.added}</p>
+            )}
+            <StageInput
+              label={m.answer.name}
+              id="name"
+              autoComplete="nickname"
+              enterKeyHint="done"
+              maxLength={LIMITS.name}
+              placeholder={m.answer.namePlaceholder}
+              aria-invalid={same || undefined}
+              aria-describedby={same ? 'name-error' : undefined}
+              value={input.name}
+              onChange={({ target: { value } }) => update({ name: value })}
+              // 決定キーでは送らず、キーボードだけを閉じる
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+                event.preventDefault();
+                event.currentTarget.blur();
+              }}
+            />
+            {same && (
+              <p id="name-error" className="mt-g2 text-note font-bold">
+                {m.answer.sameName}
               </p>
-              <Actions>{button(m.answer.retry)}</Actions>
-            </Warning>
-          ) : (
-            <Actions>
-              <span className="text-note text-muted" aria-live="polite">
-                {reason}
-              </span>
-              {(current || data.admin) && (
-                <Button
-                  variant="paper"
-                  size="lg"
-                  onClick={() => {
-                    if (own) clearAnswerDraft(id);
-                    show('result');
-                  }}
-                >
-                  {m.common.cancel}
-                </Button>
-              )}
-              {button(current ? m.answer.update : m.answer.submit)}
-            </Actions>
-          )}
-          {!data.admin && <Footer />}
+            )}
+          </>
+        }
+        dock={
+          <Dock info={reason}>
+            {(current || data.admin) && (
+              <Button
+                variant="ghost"
+                size="lg"
+                className="px-g2"
+                onClick={() => {
+                  if (own) clearAnswerDraft(id);
+                  show('result');
+                }}
+              >
+                {m.common.cancel}
+              </Button>
+            )}
+            <Button
+              type="submit"
+              variant={ready ? 'dock' : 'dim'}
+              size="lg"
+              disabled={state === 'sending'}
+            >
+              {state === 'sending' ? m.answer.sending : label}
+            </Button>
+          </Dock>
+        }
+      >
+        {failed && (
+          <Warning title={m.answer.failed}>
+            <p className="text-note">
+              {own && m.answer.failedKept} {m.errors[state]}
+            </p>
+          </Warning>
+        )}
+        <div id="marks">
+          <div className="mb-g1 flex items-center justify-between gap-g2">
+            <div>
+              <h2 className="text-head font-extrabold">{m.answer.availability}</h2>
+              {times.heading && <p className="text-note text-muted">{times.heading}</p>}
+            </div>
+            <div className="flex gap-g1">
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-g1 rounded-full px-g3"
+                aria-label={m.answer.allYesLabel}
+                onClick={() => fill(2, true)}
+              >
+                {m.answer.allYes}
+                <MarkIcon mark={2} />
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-g1 rounded-full px-g3"
+                aria-label={m.answer.restNoLabel}
+                onClick={() => fill(0, false)}
+              >
+                {m.answer.restNo}
+                <MarkIcon mark={0} />
+              </Button>
+            </div>
+          </div>
+          {times.zoneNote && <p className="mb-g2 text-note text-muted">{times.zoneNote}</p>}
+          <ul>
+            {plan.slots.map((slot) => (
+              <li key={slot.id} className="flex items-center justify-between gap-g2 py-g1">
+                <span className="min-w-0 flex-1">
+                  {slot.date ? (
+                    <DateTile slot={slot} start />
+                  ) : (
+                    <span className="font-bold wrap-anywhere">{slot.text}</span>
+                  )}
+                  {(times.of(slot) || times.local(slot)) && (
+                    <span className="block text-note leading-snug text-muted">
+                      {times.of(slot)} {times.local(slot)}
+                    </span>
+                  )}
+                </span>
+                <MarkSwitch
+                  label={slotName(slot)}
+                  labels={labels}
+                  value={input.marks[slot.id]}
+                  onChange={(mark) => update({ marks: { ...input.marks, [slot.id]: mark } })}
+                />
+              </li>
+            ))}
+          </ul>
         </div>
-      </form>
-    </Column>
+        <Panel>
+          <Field
+            id="comment"
+            label={m.answer.comment}
+            hint={
+              open ? m.answer.commentHint : data.hidden ? m.answer.commentSecret : m.common.optional
+            }
+          >
+            <TextInput
+              id="comment"
+              enterKeyHint="done"
+              maxLength={LIMITS.comment}
+              placeholder={m.answer.commentPlaceholder}
+              value={input.comment}
+              onChange={({ target: { value } }) => update({ comment: value })}
+            />
+          </Field>
+        </Panel>
+        {!data.admin && <Footer />}
+      </Screen>
+    </form>
   );
 }
 
@@ -295,10 +335,26 @@ export function SentView({ data, mine, show }: EventProps) {
   const answer = data.answers[index];
   const labels: Record<Mark, string> = { 2: m.answer.yes, 1: m.answer.maybe, 0: m.answer.no };
   return (
-    <Column>
-      <PageTitle event={data.plan.title} title={m.sent.title}>
-        {secret ? m.sent.secretLead : m.sent.lead}
-      </PageTitle>
+    <Screen
+      smile={1}
+      stage={
+        <PageTitle event={data.plan.title} title={m.sent.title}>
+          {secret ? m.sent.secretLead : m.sent.lead}
+        </PageTitle>
+      }
+      dock={
+        <Dock>
+          <Button variant="ghost" size="lg" onClick={() => show('answer')}>
+            {m.sent.edit}
+          </Button>
+          {!secret && (
+            <Button variant="dock" size="lg" onClick={() => show('result')}>
+              {m.sent.view}
+            </Button>
+          )}
+        </Dock>
+      }
+    >
       {answer && (
         <Panel>
           <div className="flex items-center gap-g2">
@@ -332,46 +388,44 @@ export function SentView({ data, mine, show }: EventProps) {
           </ul>
         </Panel>
       )}
-      <Actions>
-        <Button variant="paper" onClick={() => show('answer')}>
-          {m.sent.edit}
-        </Button>
-        {!secret && (
-          <Button onClick={() => show('result')}>
-            {m.sent.view}
-            <ArrowRight className="size-[1.125rem]" aria-hidden="true" />
-          </Button>
-        )}
-      </Actions>
-      <p className="text-end text-note text-muted">{m.sent.note}</p>
+      <p className="text-note text-muted">{m.sent.note}</p>
       <Invite />
-    </Column>
+    </Screen>
   );
 }
 export function ClosedView({ data, mine, show }: EventProps) {
   const { messages: m, t, fullDay } = useI18n();
   const answered = data.answers.some(({ id }) => id === mine);
   return (
-    <Column>
-      <PageTitle title={m.closed.title}>
-        {data.plan.deadline && t(m.closed.lead, { day: fullDay(data.plan.deadline) })}
-      </PageTitle>
-      <EventPanel data={data} note={m.closed.pending} />
+    <Screen
+      smile={0}
+      stage={
+        <>
+          <EventHead data={data} note={m.closed.pending} />
+          <h2 className="mt-g2 text-head font-extrabold">{m.closed.title}</h2>
+          {data.plan.deadline && (
+            <p className="text-note">{t(m.closed.lead, { day: fullDay(data.plan.deadline) })}</p>
+          )}
+        </>
+      }
+      dock={
+        data.answers.length > 0 &&
+        !data.hidden && (
+          <Dock>
+            <Button variant="dock" size="lg" onClick={() => show('result')}>
+              {m.sent.view}
+            </Button>
+          </Dock>
+        )
+      }
+    >
       {!answered && (
         <Panel className="flex flex-col gap-g2">
           <h2 className="text-head font-extrabold">{m.closed.late}</h2>
           <p className="text-note">{m.closed.lateText}</p>
         </Panel>
       )}
-      {data.answers.length > 0 && !data.hidden && (
-        <Actions>
-          <Button onClick={() => show('result')}>
-            {m.sent.view}
-            <ArrowRight className="size-[1.125rem]" aria-hidden="true" />
-          </Button>
-        </Actions>
-      )}
       <Footer />
-    </Column>
+    </Screen>
   );
 }

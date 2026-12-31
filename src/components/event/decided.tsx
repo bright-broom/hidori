@@ -2,8 +2,8 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { CalendarPlus, Link2 } from 'lucide-react';
-import { DateCard } from '@/components/brand';
-import { Column, Footer, Invite, SendLabel, Split, useCopy, useSend } from '@/components/shell';
+import { Eyes } from '@/components/brand';
+import { Dock, Footer, Invite, Screen, SendLabel, useCopy, useSend } from '@/components/shell';
 import { BigDate, useTimes } from '@/components/slots';
 import { Actions, Button, PageTitle, Panel, RowButton, SectionTitle, Sheet } from '@/components/ui';
 import { useConfirm } from '@/components/ui/confirm';
@@ -55,46 +55,37 @@ function DayCard({
     if (IN_APP.test(navigator.userAgent)) onBlocked();
   }
   return (
-    <DateCard
-      decided
-      footer={
-        <div className="flex flex-wrap items-end justify-between gap-g3">
-          <div>
-            {slot.date && (
-              <p className="text-head font-extrabold">
-                {slot.time
-                  ? `${slot.time} – ${slot.end ?? endTime(slot.time, plan.minutes)}`
-                  : m.common.allDay}
-              </p>
-            )}
-            {times.local(slot) && <p className="text-note">{times.local(slot)}</p>}
-            {several && <p className="text-note">{t(m.decided.coming, { count: coming })}</p>}
-          </div>
-          {slot.date && (
-            <div className="ms-auto flex flex-col items-end gap-g2">
-              <span className="text-note">{m.decided.calendar}</span>
-              <Actions>
-                <Button asChild variant="paper">
-                  <a href={googleCalendarUrl(plan, slot)} target="_blank" rel="noopener noreferrer">
-                    <CalendarPlus className="size-[1.125rem]" aria-hidden="true" />
-                    {m.decided.google}
-                  </a>
-                </Button>
-                <Button variant="paper" onClick={download}>
-                  <CalendarPlus className="size-[1.125rem]" aria-hidden="true" />
-                  {isApp() ? m.decided.device : m.decided.apple}
-                </Button>
-              </Actions>
-            </div>
-          )}
+    <div className={several ? 'mt-g4' : 'mt-g3'}>
+      <BigDate slot={slot} size={several ? 'hero' : 'mega'} />
+      {slot.date && (
+        <p className="mt-g2 text-head font-extrabold">
+          {slot.time
+            ? `${slot.time} – ${slot.end ?? endTime(slot.time, plan.minutes)}`
+            : m.common.allDay}
+        </p>
+      )}
+      {times.local(slot) && <p className="text-note">{times.local(slot)}</p>}
+      {several && <p className="text-note">{t(m.decided.coming, { count: coming })}</p>}
+      {slot.date && (
+        <div
+          role="group"
+          aria-label={m.decided.calendar}
+          className="mt-g3 flex flex-wrap items-center justify-center gap-g2"
+        >
+          <span className="w-full text-note">{m.decided.calendar}</span>
+          <Button asChild variant="paper">
+            <a href={googleCalendarUrl(plan, slot)} target="_blank" rel="noopener noreferrer">
+              <CalendarPlus className="size-[1.125rem]" aria-hidden="true" />
+              {m.decided.google}
+            </a>
+          </Button>
+          <Button variant="paper" onClick={download}>
+            <CalendarPlus className="size-[1.125rem]" aria-hidden="true" />
+            {isApp() ? m.decided.device : m.decided.apple}
+          </Button>
         </div>
-      }
-    >
-      {!several && <p className="font-bold wrap-anywhere">{plan.title}</p>}
-      <div className="mt-g1">
-        <BigDate slot={slot} size={several ? 'hero' : 'mega'} />
-      </div>
-    </DateCard>
+      )}
+    </div>
   );
 }
 
@@ -128,16 +119,24 @@ export function DecidedView({ id, data, show, change }: EventProps) {
   ]
     .filter(Boolean)
     .join('\n');
-  const hero = days.map(({ slot, count }) => (
-    <DayCard
-      key={slot.id}
-      id={id}
-      plan={plan}
-      slot={slot}
-      coming={several && !secret ? count : undefined}
-      onBlocked={() => setHelp(true)}
-    />
-  ));
+  const stage = (
+    <div className="text-center">
+      <Eyes />
+      <PageTitle small event={plan.title} title={m.decided.title}>
+        {admin ? m.decided.lead : m.decided.guestLead}
+      </PageTitle>
+      {days.map(({ slot, count }) => (
+        <DayCard
+          key={slot.id}
+          id={id}
+          plan={plan}
+          slot={slot}
+          coming={several && !secret ? count : undefined}
+          onBlocked={() => setHelp(true)}
+        />
+      ))}
+    </div>
+  );
   const calendarHelp = (
     <Sheet open={help} onClose={() => setHelp(false)} title={m.decided.helpTitle}>
       <p>{m.decided.helpText}</p>
@@ -174,11 +173,7 @@ export function DecidedView({ id, data, show, change }: EventProps) {
   );
   if (!admin)
     return (
-      <Column>
-        <PageTitle event={several ? plan.title : undefined} title={m.decided.title}>
-          {m.decided.guestLead}
-        </PageTitle>
-        {hero}
+      <Screen smile={1} stage={stage}>
         {calendarHelp}
         {plan.memo && (
           <Panel className="flex flex-col gap-g2">
@@ -195,54 +190,47 @@ export function DecidedView({ id, data, show, change }: EventProps) {
             </Button>
           </Actions>
         )}
-        <p className="text-end text-note text-muted">{m.decided.guestNote}</p>
+        <p className="text-note text-muted">{m.decided.guestNote}</p>
         <Invite />
         <Footer />
-      </Column>
+      </Screen>
     );
   return (
-    <>
-      <PageTitle event={several ? plan.title : undefined} title={m.decided.title}>
-        {m.decided.lead}
-      </PageTitle>
-      {hero}
+    <Screen
+      smile={1}
+      stage={stage}
+      dock={
+        <Dock>
+          <Button
+            variant="dock"
+            size="lg"
+            onClick={async () => {
+              const link = `${publicOrigin()}${window.location.pathname}${window.location.hash}`;
+              // 幹事の用事が済んだところで、評価を頼む
+              if (await send(`${text}\n${link}`)) void askReview();
+            }}
+          >
+            <SendLabel copy={m.decided.copy} />
+          </Button>
+        </Dock>
+      }
+    >
       {calendarHelp}
-      <Split
-        main={
-          <Panel className="flex flex-col gap-g3">
-            <SectionTitle title={m.decided.tell} />
-            <p className="rounded-control bg-soft p-g3 text-note whitespace-pre-line wrap-anywhere">
-              {text}
-            </p>
-            <Actions>
-              <Button
-                onClick={async () => {
-                  const link = `${publicOrigin()}${window.location.pathname}${window.location.hash}`;
-                  // 幹事の用事が済んだところで、評価を頼む
-                  if (await send(`${text}\n${link}`)) void askReview();
-                }}
-              >
-                <SendLabel copy={m.decided.copy} />
-              </Button>
-            </Actions>
-          </Panel>
-        }
-        side={
-          <>
-            {people}
-            <Comments data={data} />
-          </>
-        }
-      />
-      {answers.length > 0 && plan.slots.length > days.length && (
-        <Panel className="py-0">
+      <Panel className="flex flex-col gap-g3">
+        <SectionTitle title={m.decided.tell} />
+        <p className="rounded-panel rounded-br-none bg-canvas p-g3 text-note whitespace-pre-line wrap-anywhere">
+          {text}
+        </p>
+      </Panel>
+      {people}
+      <Comments data={data} />
+      <Panel className="pt-g1">
+        {answers.length > 0 && plan.slots.length > days.length && (
           <RowButton title={m.decided.more} onClick={() => show('result')} />
-        </Panel>
-      )}
+        )}
+        <RowButton title={m.result.settings} onClick={() => show('settings')} />
+      </Panel>
       <Actions>
-        <Button variant="quiet" size="sm" onClick={() => show('settings')}>
-          {m.result.settings}
-        </Button>
         <Button
           variant="quiet"
           size="sm"
@@ -259,6 +247,6 @@ export function DecidedView({ id, data, show, change }: EventProps) {
           {m.decided.undo}
         </Button>
       </Actions>
-    </>
+    </Screen>
   );
 }

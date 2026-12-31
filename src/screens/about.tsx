@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { AnswerSample, SampleProvider, SealedSample } from '@/components/about-demo';
 import { OccasionLinks } from '@/components/occasion-links';
 import { Phrases } from '@/components/phrases';
-import { Footer, Shell } from '@/components/shell';
+import { Footer, Hero, Shell } from '@/components/shell';
 import { BigDate, DateTile } from '@/components/slots';
 import { Actions, Button, Panel } from '@/components/ui';
 import { aboutText } from '@/i18n/about';
@@ -54,38 +54,34 @@ export function AboutScreen({ messages: m, t, href, locale }: I18n) {
     { url: MICROSOFT_STORE, name: text.windows },
   ];
   return (
-    <Shell>
+    <Shell wide>
       <SampleProvider text={text}>
-        <div className="flex flex-col gap-16 pt-g2 lg:gap-24">
-          <Panel
-            tone="accent"
-            className="grid items-center gap-g5 lg:grid-cols-[minmax(0,1.618fr)_minmax(0,1.3fr)] lg:gap-16 lg:p-16"
-          >
-            <div className="flex flex-col gap-g4">
-              <h1 className="text-title font-extrabold tracking-tight sm:text-hero sm:leading-tight">
-                <Phrases text={text.heading} />
-              </h1>
-              <p className="max-w-[34rem]">{text.lead}</p>
-              <div className="flex flex-wrap items-center gap-x-g4 gap-y-g2">
-                {start}
-                {/* iPhone・Android のアプリには、ほかのストアの案内を入れない */}
-                {process.env.APP_BUILD !== '1' &&
-                  stores.map(({ url, name }) => (
-                    <Button
-                      key={url}
-                      asChild
-                      variant="quiet"
-                      size="sm"
-                      className="px-0 [@media(display-mode:standalone)]:hidden"
-                    >
-                      <a href={url}>{name}</a>
-                    </Button>
-                  ))}
-              </div>
+        <Hero className="grid items-center gap-g5 lg:grid-cols-[minmax(0,1.618fr)_minmax(0,1.3fr)] lg:gap-16">
+          <div className="flex flex-col gap-g4">
+            <h1 className="text-title font-extrabold tracking-tight sm:text-hero sm:leading-tight">
+              <Phrases text={text.heading} />
+            </h1>
+            <p className="max-w-[34rem]">{text.lead}</p>
+            <div className="flex flex-wrap items-center gap-x-g4 gap-y-g2">
+              {start}
+              {/* iPhone・Android のアプリには、ほかのストアの案内を入れない */}
+              {process.env.APP_BUILD !== '1' &&
+                stores.map(({ url, name }) => (
+                  <Button
+                    key={url}
+                    asChild
+                    variant="quiet"
+                    size="sm"
+                    className="px-0 [@media(display-mode:standalone)]:hidden"
+                  >
+                    <a href={url}>{name}</a>
+                  </Button>
+                ))}
             </div>
-            <AnswerSample />
-          </Panel>
-
+          </div>
+          <AnswerSample />
+        </Hero>
+        <div className="mx-auto flex w-full max-w-[76rem] flex-col gap-16 px-4 pt-g5 pb-g5 lg:gap-24 lg:px-g5 lg:pt-16">
           <section>
             <h2 className="text-title font-extrabold">{steps.title}</h2>
             <ol className="mt-g5 grid gap-g5 lg:grid-cols-3">

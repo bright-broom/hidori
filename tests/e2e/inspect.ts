@@ -6,6 +6,15 @@ export async function inspect(page: Page, name: string) {
   await expect(page.locator('main h1')).toBeVisible();
   // ページを移った直後は、題名が遅れて入ることがある
   await expect(page).toHaveTitle(/./);
+  // 選んだ日が応える動きの途中では、大きさを測らない
+  await page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((item) => item.effect?.getComputedTiming().endTime !== Infinity)
+        .map((item) => item.finished),
+    ),
+  );
   const report = await page.evaluate(() => ({
     overflow: document.documentElement.scrollWidth - window.innerWidth,
     small: [...document.querySelectorAll('button, a, input')]

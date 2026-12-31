@@ -43,7 +43,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: palette.canvas,
+  themeColor: palette.accent,
   colorScheme: 'light',
 };
 export function RootDocument({

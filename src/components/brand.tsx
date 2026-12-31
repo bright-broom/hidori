@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { mark } from '@/design/mark';
 import { cn } from '@/lib/utils';
 
@@ -38,44 +37,52 @@ export function BrandIcon({
   );
 }
 
-/**
- * いちばん大事な日付のカード。印と同じ、ほほえみの線で上下に分ける。
- * decided のときだけ、とじ穴（目）を付ける。日が決まると、カードがほほえむ。
- */
-export function DateCard({
-  decided = false,
-  children,
-  footer,
-  className,
-}: {
-  decided?: boolean;
-  children: ReactNode;
-  footer: ReactNode;
-  className?: string;
-}) {
+/** 目。日が決まったときだけ開く。下の線と合わせて、面の全体が印の顔になる */
+export function Eyes() {
   return (
-    <section className={cn('relative min-w-0 overflow-hidden rounded-panel bg-accent', className)}>
-      {decided && (
-        <span
-          aria-hidden="true"
-          className="absolute inset-x-0 top-g3 flex justify-center gap-g5 lg:gap-12"
-        >
-          <span className="size-g3 rounded-full bg-canvas lg:size-g4" />
-          <span className="size-g3 rounded-full bg-canvas lg:size-g4" />
-        </span>
-      )}
-      <div className={cn('px-g4 lg:px-g5', decided ? 'pt-g5 lg:pt-14' : 'pt-g4 lg:pt-g5')}>
-        {children}
-      </div>
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 100 34"
-        preserveAspectRatio="none"
-        className="block h-g5 w-full fill-none stroke-canvas lg:h-12"
-      >
-        <path d="M-1 5Q50 53 101 5" strokeWidth="6" vectorEffect="non-scaling-stroke" />
+    <div aria-hidden="true" className="flex justify-center gap-[24%] pt-g2 pb-g4 lg:pb-g5">
+      <span className="eye size-9 rounded-full bg-paper lg:size-14" />
+      <span className="eye size-9 rounded-full bg-paper lg:size-14" />
+    </div>
+  );
+}
+/**
+ * 柚子色の面と白い紙の境目。印と同じ、ほほえみの線になる。
+ * smile（0〜1）は進み具合。日を選ぶ・答えるほど深くなる。
+ */
+export function Smile({ smile, wide = false }: { smile: number; wide?: boolean }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={cn('h-g5 shrink-0 overflow-hidden bg-paper', wide ? 'lg:h-24' : 'lg:hidden')}
+    >
+      <svg viewBox="0 0 100 34" preserveAspectRatio="none" className="block size-full fill-accent">
+        <path
+          d="M0 0H100Q50 66 0 0Z"
+          className="smile"
+          style={{ transform: `scaleY(${0.2 + 0.8 * Math.min(1, Math.max(0, smile))})` }}
+        />
       </svg>
-      <div className="px-g4 pt-g1 pb-g4 lg:px-g5 lg:pb-g5">{footer}</div>
-    </section>
+    </div>
+  );
+}
+/** 広い画面では、左の面の中に同じ線を引く */
+export function SmileLine({ smile }: { smile: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 100 34"
+      preserveAspectRatio="none"
+      className="hidden h-28 w-full shrink-0 overflow-visible fill-none stroke-paper lg:block"
+    >
+      <path
+        d="M0 3Q50 61 100 3"
+        strokeWidth="14"
+        strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
+        className="smile"
+        style={{ transform: `scaleY(${0.1 + 0.9 * Math.min(1, Math.max(0, smile))})` }}
+      />
+    </svg>
   );
 }

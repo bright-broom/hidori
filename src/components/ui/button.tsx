@@ -4,7 +4,7 @@ import { Slot } from 'radix-ui';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex max-w-full items-center justify-center gap-g2 rounded-control text-center leading-snug font-bold transition-[background-color,opacity] duration-120 active:opacity-80 disabled:cursor-not-allowed',
+  'inline-flex max-w-full items-center justify-center gap-g2 rounded-control text-center leading-snug font-bold transition-[background-color,opacity,scale] duration-120 active:scale-[0.97] active:opacity-90 disabled:cursor-not-allowed',
   {
     variants: {
       variant: {
@@ -14,6 +14,11 @@ const buttonVariants = cva(
         paper: 'bg-paper',
         soft: 'bg-soft',
         quiet: 'text-muted',
+        /** 下の帯の、次にすること。まだ押せない理由があるときは dim にする */
+        dock: 'bg-accent text-main disabled:bg-muted disabled:text-sub',
+        dim: 'bg-muted text-sub',
+        /** 下の帯の、もう1つの操作 */
+        ghost: 'text-sub',
       },
       size: {
         default: 'min-h-12 px-4 py-2',

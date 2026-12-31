@@ -62,7 +62,7 @@ test('answers can be kept between each person and the organizer', async ({ page,
   await page.getByRole('button', { name: /期限・メモなど/ }).click();
   await page.getByRole('button', { name: '幹事だけに見せる' }).click();
   await inspect(page, 'visibility option');
-  await page.getByRole('button', { name: '候補日に戻る' }).click();
+  await page.getByRole('button', { name: 'これでOK' }).click();
   const link = await create(page, '相談会', [8, 9]);
   const [first, second] = [await device(browser, page), await device(browser, page)];
   await answer(first, link, 'ゆい', '○×');
@@ -122,4 +122,49 @@ test('a date can be moved without losing its answers', async ({ page, browser })
   await page.getByRole('button', { name: '保存する', exact: true }).click();
   await expect(page.getByText('1人中1人')).toBeVisible();
   await expect(page.locator('main').getByText('20:00から').first()).toBeVisible();
+});
+
+test('sliding across the calendar picks several dates, and slides them away again', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '次の月' }).click();
+  const day = (date: number) => page.locator(`[data-date$="-${date}"]`).first();
+  const slide = async (from: number, to: number) => {
+    const [a, b] = [(await day(from).boundingBox())!, (await day(to).boundingBox())!];
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 2 });
+    await page.mouse.up();
+  };
+  // 同じ週に入る3日を選ぶ
+  const start = await page.evaluate(() => {
+    const days = [...document.querySelectorAll<HTMLElement>('[data-date]')];
+    const top = days.find((item) => item.dataset.date!.endsWith('-12'))!;
+    const row = days.filter(
+      (item) => item.getBoundingClientRect().top === top.getBoundingClientRect().top,
+    );
+    return Number(row[1].dataset.date!.slice(-2));
+  });
+  await day(start).scrollIntoViewIfNeeded();
+  await slide(start, start + 2);
+  for (const date of [start, start + 1, start + 2])
+    await expect(day(date)).toHaveAttribute('aria-pressed', 'true');
+  await slide(start + 2, start + 1);
+  await expect(day(start)).toHaveAttribute('aria-pressed', 'true');
+  await expect(day(start + 1)).toHaveAttribute('aria-pressed', 'false');
+  await expect(day(start + 2)).toHaveAttribute('aria-pressed', 'false');
+});
+test('choosing only the good days is enough to answer', async ({ page, browser }) => {
+  const link = await create(page);
+  const guest = await device(browser, page);
+  await guest.goto(link);
+  // 名前がまだなら、入れる所へ連れていく
+  await guest.getByRole('button', { name: '回答を送る' }).click();
+  await expect(guest.getByLabel('名前')).toBeFocused();
+  await guest.getByLabel('名前').fill('はる');
+  await guest.locator('main li').nth(1).locator('[aria-label$=" 行ける"]').click();
+  await guest.getByRole('button', { name: '残り2日は×で送る' }).click();
+  await expect(guest.getByRole('heading', { name: '送りました' })).toBeVisible();
+  await expect(guest.locator('main li').filter({ hasText: '行けない' })).toHaveCount(2);
 });

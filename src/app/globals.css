@@ -54,11 +54,13 @@
   --spacing-g3: 0.8125rem;
   --spacing-g4: 1.3125rem;
   --spacing-g5: 2.125rem;
+  /* 広い画面の、左の面の幅 */
+  --spacing-stage: clamp(22rem, 38.2vw, 34rem);
 }
 
 @layer base {
   html {
-    @apply bg-canvas font-sans text-base text-main antialiased;
+    @apply bg-paper font-sans text-base text-main antialiased;
     text-autospace: normal;
   }
   body {
@@ -110,6 +112,53 @@
   }
   42% {
     transform: scaleY(0.1);
+  }
+}
+
+/* 進むほど、ほほえみが深くなる */
+.smile {
+  transform-origin: top;
+  transition: transform 480ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+/* 日が決まると、目が開いて、1度だけまばたきする */
+.eye {
+  animation: open-eye 1.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes open-eye {
+  0% {
+    transform: scale(1, 0);
+  }
+  30%,
+  68%,
+  84%,
+  100% {
+    transform: scale(1);
+  }
+  76% {
+    transform: scale(1, 0.1);
+  }
+}
+/* 続けて2度押しても、出たばかりの確認を押してしまわないようにする */
+.settle {
+  animation: settle 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes settle {
+  0% {
+    pointer-events: none;
+    opacity: 0;
+    translate: var(--tw-translate-x, 0) calc(var(--tw-translate-y, 0px) + 1.5rem);
+  }
+  99% {
+    pointer-events: none;
+  }
+}
+/* 選んだ日が、押した指に応える */
+@utility pop {
+  animation: pop 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.72);
   }
 }
 
