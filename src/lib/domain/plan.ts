@@ -1,3 +1,4 @@
+import { joinTime } from './time';
 import { LIMITS, type Answer, type AnswerInput, type Mark, type Plan, type Slot } from './types';
 
 /*
@@ -35,13 +36,20 @@ export function readPlan(value: unknown): Plan {
       const label = date ? '' : text(slot.text, LIMITS.slotText);
       if (!id || seen.has(id) || (!date && !label)) return [];
       seen.add(id);
-      return [{ id, date, time: date && isTime(slot.time) ? slot.time : '', text: label }];
+      const time = date && isTime(slot.time) ? slot.time : '';
+      const end = time && isTime(slot.end) && slot.end !== time ? slot.end : '';
+      return [{ id, date, time, ...(end && { end }), text: label }];
     });
   const title = text(input.title, LIMITS.title);
   if (!title || !slots.length) throw new Error('Broken plan');
   const minutes = Number(input.minutes);
   const decided = text(input.decided, 32);
   const expected = Number(input.expected);
+  const also = seen.has(decided)
+    ? [...new Set(Array.isArray(input.also) ? input.also : [])].filter(
+        (id): id is string => typeof id === 'string' && seen.has(id) && id !== decided,
+      )
+    : [];
   return {
     title,
     memo: text(input.memo, LIMITS.memo),
@@ -50,6 +58,7 @@ export function readPlan(value: unknown): Plan {
     zone: isZone(input.zone) ? input.zone : 'Asia/Tokyo',
     slots,
     decided: seen.has(decided) ? decided : '',
+    ...(also.length > 0 && { also }),
     expected:
       Number.isInteger(expected) && expected > 0 && expected <= LIMITS.people ? expected : 0,
   };
@@ -72,7 +81,21 @@ export function readAnswer(id: string, value: unknown): Answer | null {
 }
 
 export const compareSlots = (a: Slot, b: Slot): number =>
-  (a.date || '9999').localeCompare(b.date || '9999') || a.time.localeCompare(b.time);
+  (a.date || '9999').localeCompare(b.date || '9999') || joinTime(a).localeCompare(joinTime(b));
+
+/** 決めた候補を、日の早い順に並べる */
+export const decidedSlots = ({ slots, decided, also = [] }: Plan): Slot[] =>
+  slots.filter(({ id }) => id === decided || also.includes(id)).toSorted(compareSlots);
+/** 次に集まる日。どれも過ぎていれば、最後に集まった日 */
+export function nextDecided(plan: Plan, now: string): Slot | undefined {
+  const chosen = decidedSlots(plan);
+  return chosen.find(({ date }) => !date || date >= now) ?? chosen.at(-1);
+}
+/** 決めた候補を置き換える。空にすると、決定を取り消す */
+export function withDecided(plan: Plan, chosen: readonly Slot[]): Plan {
+  const [first, ...rest] = chosen.toSorted(compareSlots).map(({ id }) => id);
+  return { ...plan, decided: first ?? '', also: rest };
+}
 
 /** まだ答えていない候補の数。候補を足したあとの回答にも残る */
 export const unanswered = (plan: Plan, answer: Pick<AnswerInput, 'marks'>): number =>

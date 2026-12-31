@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readAnswer, readPlan, tally, ties, unanswered } from '../../src/lib/domain/plan';
+import {
+  decidedSlots,
+  nextDecided,
+  readAnswer,
+  readPlan,
+  tally,
+  ties,
+  unanswered,
+  withDecided,
+} from '../../src/lib/domain/plan';
 import { isHoliday } from '../../src/lib/domain/holidays';
 import { isOver, repeatDraft } from '../../src/lib/store';
 import { reminderText } from '../../src/components/event/invitation';
@@ -233,4 +242,25 @@ test('the organizer is notified the evening before, or at noon on the last day',
   });
   assert.equal(at('2027-01-05T13:00:00'), null);
   assert.equal(time.noticeAt('', new Date()), null);
+});
+test('a time range sets the length, and may cross midnight', () => {
+  const ranged = { ...slot('r', '2027-01-08', '23:00'), end: '01:30' };
+  const event = time.calendarEvent(plan, ranged);
+  assert.equal(event.end! - event.start!, 150 * 60_000);
+  assert.deepEqual(time.splitTime(time.joinTime(ranged)), { time: '23:00', end: '01:30' });
+  const kept = (end: unknown) => readPlan({ ...plan, slots: [{ ...ranged, end }] }).slots[0].end;
+  assert.equal(kept('01:30'), '01:30');
+  for (const broken of ['23:00', '25:00', 1]) assert.equal(kept(broken), undefined);
+});
+test('several days can be decided, in order, and only among the options', () => {
+  const [a, , c] = plan.slots;
+  const chosen = withDecided(plan, [c, a]);
+  assert.deepEqual([chosen.decided, chosen.also], ['a', ['c']]);
+  assert.deepEqual(decidedSlots(chosen), [a, c]);
+  assert.equal(nextDecided(chosen, '2027-01-08'), a);
+  assert.equal(nextDecided(chosen, '2027-01-09'), c);
+  assert.equal(nextDecided(chosen, '2027-02-01'), c);
+  assert.equal(withDecided(plan, []).decided, '');
+  assert.deepEqual(readPlan({ ...plan, decided: 'b', also: ['b', 'x', 1, 'c', 'c'] }).also, ['c']);
+  assert.equal(readPlan({ ...plan, also: ['c'] }).also, undefined);
 });

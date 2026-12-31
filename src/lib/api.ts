@@ -17,12 +17,19 @@ export const errorCode = (error: unknown): ErrorCode =>
   error instanceof RequestError ? error.code : 'server';
 
 /** 日程を開くのに要るもの。admin は幹事だけが持つ */
-export type Access = { readonly id: string; readonly key: string; readonly admin?: string };
+export type Access = {
+  readonly id: string;
+  readonly key: string;
+  readonly admin?: string;
+  readonly answer?: { readonly id: string; readonly token: string };
+};
 export type Schedule = {
   readonly plan: Plan;
   readonly answers: readonly Answer[];
   readonly rev: number;
   readonly closed: boolean;
+  /** 回答を幹事だけに見せる。参加者には、サーバーが本人の回答だけを返す */
+  readonly hidden: boolean;
   readonly admin: boolean;
   /** 書き換えるための鍵。端末の保存が消されていても、Cookie に残っていれば戻る */
   readonly keys: {
@@ -38,6 +45,7 @@ async function request<T>(
   path: string,
   token?: string,
   body?: unknown,
+  own?: Access['answer'],
 ): Promise<T> {
   let response: Response;
   try {
@@ -46,6 +54,7 @@ async function request<T>(
       headers: {
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
         ...(token ? { 'x-token': token } : {}),
+        ...(own ? { 'x-answer': `${own.id}.${own.token}` } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       // ★を付けてすぐ画面を閉じても、保存を最後まで送る
@@ -63,10 +72,15 @@ const planPurpose = (id: string) => `event:${id}`;
 const answerPurpose = (id: string, answer: string) => `answer:${id}:${answer}`;
 const privatePurpose = (id: string) => `private:${id}`;
 
-export async function createSchedule(access: Required<Access>, plan: Plan): Promise<void> {
+export async function createSchedule(
+  access: { id: string; key: string; admin: string },
+  plan: Plan,
+  hidden: boolean,
+): Promise<void> {
   await request('POST', access.id, access.admin, {
     data: await seal(access.key, planPurpose(access.id), plan),
     deadlineAt: deadlineAt(plan),
+    hidden,
   });
 }
 
@@ -74,13 +88,19 @@ type Loaded = {
   data: string;
   rev: number;
   closed: boolean;
+  hidden?: boolean;
   admin?: string;
   own?: { id: string; token: string };
   private?: string | null;
   answers: { id: string; data: string }[];
 };
-export async function loadSchedule({ id, key, admin: saved }: Access): Promise<Schedule> {
-  const loaded = await request<Loaded>('GET', id, saved);
+export async function loadSchedule({
+  id,
+  key,
+  admin: saved,
+  answer: mine,
+}: Access): Promise<Schedule> {
+  const loaded = await request<Loaded>('GET', id, saved, undefined, mine);
   const { admin, own } = loaded;
   const plan = readPlan(await open(key, planPurpose(id), loaded.data));
   // 1件だけ壊れていても、ほかの回答は見せる
@@ -106,17 +126,24 @@ export async function loadSchedule({ id, key, admin: saved }: Access): Promise<S
     answers: answers.filter((answer) => answer !== null),
     rev: loaded.rev,
     closed: loaded.closed,
+    hidden: !!loaded.hidden,
     admin: !!admin,
     keys: { admin, own },
     must: new Set(Array.isArray(must) ? must.filter((item) => typeof item === 'string') : []),
   };
 }
-export async function savePlan({ id, key, admin }: Access, plan: Plan, rev: number): Promise<void> {
+export async function savePlan(
+  { id, key, admin }: Access,
+  plan: Plan,
+  rev: number,
+  hidden?: boolean,
+): Promise<void> {
   await request('PUT', id, admin, {
     data: await seal(key, planPurpose(id), plan),
     rev,
     closed: !!plan.decided,
     deadlineAt: deadlineAt(plan),
+    hidden,
   });
 }
 export async function saveMust({ id, admin = '' }: Access, must: Iterable<string>): Promise<void> {

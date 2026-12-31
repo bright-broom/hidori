@@ -15,6 +15,7 @@ interface EventRow {
   rev: number;
   closed: number;
   deadline_at: number | null;
+  hidden: number;
 }
 
 const MAX_ANSWERS = 300;
@@ -112,9 +113,16 @@ async function api(request: Request, env: Env, path: string[]): Promise<Response
     const input = await body(request);
     await db
       .prepare(
-        'INSERT INTO events (id, admin_hash, data, deadline_at, updated_at) VALUES (?, ?, ?, ?, ?)',
+        'INSERT INTO events (id, admin_hash, data, deadline_at, updated_at, hidden) VALUES (?, ?, ?, ?, ?, ?)',
       )
-      .bind(id, hash, sealed(input.data, MAX_EVENT), deadline(input.deadlineAt), now)
+      .bind(
+        id,
+        hash,
+        sealed(input.data, MAX_EVENT),
+        deadline(input.deadlineAt),
+        now,
+        input.hidden === true ? 1 : 0,
+      )
       .run();
     return json({ rev: 1 }, 201, [cookie]);
   }
@@ -132,7 +140,10 @@ async function api(request: Request, env: Env, path: string[]): Promise<Response
       .all<{ id: string; token_hash: string; data: string }>();
     const adminToken = admin ? given! : kept(request, 'admin');
     const isAdmin = admin || (!!adminToken && (await sha256(adminToken)) === event.admin_hash);
-    const [answerId, answerToken = ''] = kept(request, 'answer').split('.');
+    // アプリは Cookie を使えないので、自分の回答の鍵をヘッダーで送る
+    const [answerId, answerToken = ''] = (
+      request.headers.get('x-answer') ?? kept(request, 'answer')
+    ).split('.');
     const own = results.find((answer) => answer.id === answerId);
     const isOwn = !!own && own.token_hash === (await sha256(answerToken));
     return json(
@@ -140,7 +151,10 @@ async function api(request: Request, env: Env, path: string[]): Promise<Response
         data: event.data,
         rev: event.rev,
         closed: !!event.closed || (event.deadline_at !== null && now >= event.deadline_at),
-        answers: results.map(({ id: key, data }) => ({ id: key, data })),
+        hidden: !!event.hidden,
+        answers: results
+          .filter((answer) => !event.hidden || isAdmin || (isOwn && answer === own))
+          .map(({ id: key, data }) => ({ id: key, data })),
         ...(isAdmin ? { admin: adminToken, private: event.private } : {}),
         ...(isOwn ? { own: { id: own.id, token: answerToken } } : {}),
       },
@@ -161,7 +175,8 @@ async function api(request: Request, env: Env, path: string[]): Promise<Response
       // 別の端末で先に直していたら、上書きせずに知らせる
       const { meta } = await db
         .prepare(
-          `UPDATE events SET data = ?, closed = ?, deadline_at = ?, updated_at = ?, rev = rev + 1
+          `UPDATE events SET data = ?, closed = ?, deadline_at = ?, updated_at = ?,
+             hidden = COALESCE(?, hidden), rev = rev + 1
            WHERE id = ? AND rev = ?`,
         )
         .bind(
@@ -169,6 +184,8 @@ async function api(request: Request, env: Env, path: string[]): Promise<Response
           input.closed === true ? 1 : 0,
           deadline(input.deadlineAt),
           now,
+          // 前の版のアプリは送ってこない。そのときは、いまの設定を変えない
+          typeof input.hidden === 'boolean' ? Number(input.hidden) : null,
           id,
           Number(input.rev),
         )
@@ -237,7 +254,7 @@ function forApp(request: Request, response: Response): Response {
   const { headers } = response;
   headers.set('access-control-allow-origin', origin);
   headers.set('access-control-allow-methods', 'GET, POST, PUT, DELETE');
-  headers.set('access-control-allow-headers', 'content-type, x-token');
+  headers.set('access-control-allow-headers', 'content-type, x-token, x-answer');
   headers.set('access-control-max-age', '86400');
   headers.set('vary', 'origin');
   return response;

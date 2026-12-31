@@ -11,6 +11,6 @@ export type EventProps = {
   readonly mine: string;
   readonly show: (view: View, answer?: string) => void;
   /** 日程の内容を書き換えて読み込み直す。失敗したら知らせて false を返す */
-  readonly change: (plan: Plan) => Promise<boolean>;
+  readonly change: (plan: Plan, hidden?: boolean) => Promise<boolean>;
   readonly run: (work: () => Promise<unknown>) => Promise<boolean>;
 };

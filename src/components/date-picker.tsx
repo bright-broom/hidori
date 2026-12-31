@@ -17,8 +17,9 @@ import { useI18n } from '@/i18n/context';
 import { newId } from '@/lib/crypto';
 import { isHoliday } from '@/lib/domain/holidays';
 import { compareSlots } from '@/lib/domain/plan';
-import { addMonths, isPast, shownDays, today } from '@/lib/domain/time';
+import { addMonths, isPast, joinTime, shownDays, splitTime, today } from '@/lib/domain/time';
 import { LIMITS, type Slot } from '@/lib/domain/types';
+import { TimeRange } from './options';
 import { DateTile } from './slots';
 
 const TIMES = ['', '13:00', '18:00', '19:00'];
@@ -33,7 +34,7 @@ export function DatePicker({
   onOther,
 }: {
   slots: readonly Slot[];
-  /** 日を押したときに付ける時刻 */
+  /** 日を押したときに付ける時刻（joinTime の形） */
   times: readonly string[];
   /** 直す前の候補。足した日・消した日を見せるために使う */
   original?: readonly Slot[];
@@ -69,16 +70,20 @@ export function DatePicker({
   const picked = new Set(slots.map(({ date }) => date));
 
   /** 選んだ時刻がどれも過ぎている日は、候補にできない */
-  const past = (date: string) => times.every((time) => isPast(date, time));
+  const past = (date: string) => times.every((value) => isPast(date, splitTime(value).time));
 
   const change = (next: Slot[]) => onSlots(next.toSorted(compareSlots).slice(0, LIMITS.slots));
-  const slotsFor = (date: string): Slot[] =>
+  function slotsFor(date: string): Slot[] {
     // 直している途中で消した日を選び直したら、前の回答が残るように同じ番号へ戻す
-    original?.some((slot) => slot.date === date)
-      ? original.filter((slot) => slot.date === date)
-      : times
-          .filter((time) => !isPast(date, time))
-          .map((time) => ({ id: newId(), date, time, text: '' }));
+    const before = (original ?? []).filter(
+      (slot) => slot.date === date && !slots.some(({ id }) => id === slot.id),
+    );
+    if (before.length) return before;
+    return times
+      .map(splitTime)
+      .filter(({ time }) => !isPast(date, time))
+      .map(({ time, end }) => ({ id: newId(), date, time, ...(end && { end }), text: '' }));
+  }
   function toggle(dates: readonly string[]) {
     const all = dates.every((date) => picked.has(date));
     change(
@@ -88,16 +93,26 @@ export function DatePicker({
     );
   }
   const removed = original?.filter(({ id }) => !slots.some((slot) => slot.id === id)) ?? [];
+  // 足した候補と、日時を変えた候補
   const added = new Set(
-    original ? slots.filter(({ id }) => !original.some((slot) => slot.id === id)) : [],
+    original
+      ? slots.filter(
+          (slot) => !original.some((item) => item.id === slot.id && !compareSlots(item, slot)),
+        )
+      : [],
   );
+  const taken =
+    !!editing && slots.some((slot) => slot.id !== editing.id && !compareSlots(slot, editing));
   const options = [...new Set([...TIMES, ...times])].toSorted();
   return (
     <div className="flex flex-col gap-g2">
       <Choices
         label={m.create.slotTime}
         options={[
-          ...options.map((value) => ({ value, label: value || m.common.allDay })),
+          ...options.map((value) => ({
+            value,
+            label: value.includes('-') ? from(value) : value || m.common.allDay,
+          })),
           ...(onOther ? [{ value: '+', label: m.create.otherTime }] : []),
         ]}
         selected={times}
@@ -108,7 +123,7 @@ export function DatePicker({
         }}
       />
       <div className="flex items-center justify-between gap-g3">
-        <p className="text-note text-muted">{m.create.timesNote}</p>
+        <p className="text-note text-muted">{onOther ? m.create.timesRange : m.create.timesNote}</p>
         <Button
           variant="outline"
           size="sm"
@@ -198,8 +213,10 @@ export function DatePicker({
                   tone={gone ? 'removed' : added.has(slot) ? 'accent' : 'soft'}
                 />
               </Tap>
-              {slot.date && new Set(slots.map(({ time }) => time)).size > 1 && (
-                <span className="text-note text-muted">{slot.time || from('')}</span>
+              {slot.date && new Set(slots.map(joinTime)).size > 1 && (
+                <span className="text-note text-muted">
+                  {slot.end || !slot.time ? from(joinTime(slot)) : slot.time}
+                </span>
               )}
             </li>
           );
@@ -213,15 +230,28 @@ export function DatePicker({
         onClose={() => setEditing(null)}
         title={editing ? (editing.date ? fullDay(editing.date) : editing.text) : ''}
       >
-        {editing?.date && (
-          <Field id="slot-time" label={m.create.slotTime} hint={m.create.slotTimeHint}>
+        {editing?.date && original && (
+          <Field id="slot-date" label={m.edit.date}>
             <TextInput
-              id="slot-time"
-              type="time"
-              value={editing.time}
-              onChange={({ target }) => setEditing({ ...editing, time: target.value })}
+              id="slot-date"
+              type="date"
+              min={now}
+              value={editing.date}
+              onChange={({ target }) =>
+                target.value && setEditing({ ...editing, date: target.value })
+              }
             />
           </Field>
+        )}
+        {editing?.date && (
+          <TimeRange
+            id="slot-time"
+            time={editing.time}
+            end={editing.end ?? ''}
+            hint={m.create.slotTimeHint}
+            onTime={(time) => setEditing({ ...editing, time, end: time ? editing.end : '' })}
+            onEnd={(end) => setEditing({ ...editing, end })}
+          />
         )}
         <Actions>
           <Button
@@ -236,9 +266,7 @@ export function DatePicker({
           {editing?.date && (
             <Button
               variant="outline"
-              disabled={slots.some(
-                ({ date, time }) => date === editing.date && time === editing.time,
-              )}
+              disabled={slots.some((slot) => !compareSlots(slot, editing))}
               className="disabled:opacity-40"
               onClick={() => {
                 change([...slots, { ...editing, id: newId() }]);
@@ -250,6 +278,7 @@ export function DatePicker({
           )}
           {editing?.date && (
             <Button
+              disabled={taken || (editing.date < now && !slots.includes(editing))}
               onClick={() => {
                 change(slots.map((slot) => (slot.id === editing.id ? editing : slot)));
                 setEditing(null);

@@ -24,8 +24,8 @@ import {
   type Schedule,
 } from '@/lib/api';
 import { newId, newSecret } from '@/lib/crypto';
-import { unanswered } from '@/lib/domain/plan';
-import { lastDate } from '@/lib/domain/time';
+import { nextDecided, unanswered } from '@/lib/domain/plan';
+import { lastDate, today } from '@/lib/domain/time';
 import type { AnswerInput, Plan } from '@/lib/domain/types';
 import { publicOrigin, tick } from '@/lib/platform';
 import { forgetEvent, saveEvent, savedEvent, type SavedEvent } from '@/lib/store';
@@ -56,13 +56,13 @@ export function EventScreen() {
     // 遅れて届いた古い内容で、新しい内容を上書きしない
     if (turn !== latest.current) return;
     setData(next);
-    const { title, deadline, slots, decided, expected } = next.plan;
+    const { title, deadline, slots, expected } = next.plan;
     setAccess(
       saveEvent(event.id, {
         key: event.key,
         title,
         deadline,
-        decided: slots.find(({ id }) => id === decided),
+        decided: nextDecided(next.plan, today()),
         until: lastDate(slots),
         count: next.answers.length,
         expected,
@@ -130,7 +130,7 @@ export function EventScreen() {
         <Loading />
       </Shell>
     );
-  const { plan, answers, admin, closed } = data;
+  const { plan, answers, admin, closed, hidden } = data;
   const mine = answers.find(({ id }) => id === access.answer?.id);
 
   function show(view: View, answer = '') {
@@ -162,7 +162,7 @@ export function EventScreen() {
     mine: mine?.id ?? '',
     show,
     run,
-    change: (next: Plan) => run(() => savePlan(access, next, data.rev)),
+    change: (next: Plan, only?: boolean) => run(() => savePlan(access, next, data.rev, only)),
   };
   const people = {
     onStar: (id: string) => {
@@ -192,6 +192,12 @@ export function EventScreen() {
   function current(): View {
     const { view } = place;
     if (admin && manager.includes(view as View)) return view as View;
+    // 回答を幹事だけに見せる日程では、参加者は自分の回答だけを見る
+    if (hidden && !admin) {
+      if (plan.decided) return 'decided';
+      if (closed) return 'closed';
+      return view !== 'answer' && mine && !unanswered(plan, mine) ? 'sent' : 'answer';
+    }
     // 決まったあとも、回答を見返せる。出欠が変わったら、幹事が直せる
     if (plan.decided && view === 'result' && answers.length) return 'result';
     if (plan.decided && !(admin && view === 'answer')) return 'decided';

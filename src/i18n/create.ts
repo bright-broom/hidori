@@ -1,3 +1,4 @@
+import { joinTime, splitTime } from '@/lib/domain/time';
 import type { Slot } from '@/lib/domain/types';
 import { format, type Message, type Params } from './format';
 import { localizePath, type Locale } from './locales';
@@ -13,8 +14,12 @@ export function createI18n(locale: Locale, messages: Messages) {
   const day = (date: string) =>
     formatDate(date, { month: locale === 'ja' ? 'numeric' : 'short', day: 'numeric' });
   const weekday = (date: string) => formatDate(date, { weekday: 'short' });
-  const from = (time: string) =>
-    time ? t(messages.common.from, { time }) : messages.common.allDay;
+  /** 「19:00から」「19:00〜21:00」「終日」。time は joinTime の形 */
+  const from = (value: string) => {
+    const { time, end } = splitTime(value);
+    if (!time) return messages.common.allDay;
+    return end ? t(messages.common.range, { time, end }) : t(messages.common.from, { time });
+  };
   const fullDay = (date: string) =>
     t(messages.common.dayLabel, { day: day(date), weekday: weekday(date) });
   return {
@@ -29,7 +34,7 @@ export function createI18n(locale: Locale, messages: Messages) {
     month: (month: string) => formatDate(`${month}-01`, { year: 'numeric', month: 'long' }),
     /** 年を付けない月の名前 */
     monthName: (month: string) => formatDate(`${month}-01`, { month: 'long' }),
-    slot: ({ date, time, text }: Slot) => (date ? `${fullDay(date)} ${from(time)}` : text),
+    slot: (slot: Slot) => (slot.date ? `${fullDay(slot.date)} ${from(joinTime(slot))}` : slot.text),
     /** 日曜（0）から土曜（6）までの曜日 */
     weekdays: Array.from({ length: 7 }, (_, index) => weekday(`2027-01-0${index + 3}`)),
     names: (items: readonly { name: string }[]) =>

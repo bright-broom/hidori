@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { ArrowRight, ChevronRight } from 'lucide-react';
+import { ArrowRight, ChevronRight, LockKeyhole } from 'lucide-react';
 import { Column, Footer, Invite } from '@/components/shell';
 import { DateTile, useTimes } from '@/components/slots';
 import {
@@ -40,7 +40,8 @@ function EventPanel({
   onView?: () => void;
 }) {
   const { messages: m, t, fullDay } = useI18n();
-  const { plan, answers } = data;
+  const { plan, answers, hidden, admin } = data;
+  const secret = hidden && !admin;
   const crowd = (
     <>
       <Crowd people={answers.map(({ name }, index) => ({ name, index }))} />
@@ -58,6 +59,7 @@ function EventPanel({
           {note ?? (plan.deadline ? t(m.answer.until, { day: fullDay(plan.deadline) }) : '')}
         </span>
         {answers.length > 0 &&
+          !secret &&
           (onView ? (
             <Tap onClick={onView} className="flex min-h-11 items-center gap-g2 font-bold">
               {crowd}
@@ -67,6 +69,12 @@ function EventPanel({
             <span className="flex items-center gap-g2">{crowd}</span>
           ))}
       </div>
+      {secret && (
+        <p className="mt-g2 flex items-center gap-g2 text-note font-bold">
+          <LockKeyhole className="size-4 shrink-0" aria-hidden="true" />
+          {m.answer.secret}
+        </p>
+      )}
     </Panel>
   );
 }
@@ -97,7 +105,7 @@ export function AnswerView({
   });
   const [state, setState] = useState<'idle' | 'sending' | ErrorCode>('idle');
   // 幹事がほかの人の回答を直すときは、コメントの見せ方を変えない
-  const open = own || !!current?.open;
+  const open = !data.hidden && (own || !!current?.open);
   const left = unanswered(plan, input);
   const name = input.name.trim();
   const same = answers.some((answer) => answer.name === name && answer.id !== target);
@@ -228,7 +236,13 @@ export function AnswerView({
             <Field
               id="comment"
               label={m.answer.comment}
-              hint={open ? m.answer.commentHint : m.common.optional}
+              hint={
+                open
+                  ? m.answer.commentHint
+                  : data.hidden
+                    ? m.answer.commentSecret
+                    : m.common.optional
+              }
             >
               <TextInput
                 id="comment"
@@ -275,6 +289,7 @@ export function AnswerView({
 
 export function SentView({ data, mine, show }: EventProps) {
   const { messages: m, t } = useI18n();
+  const secret = data.hidden && !data.admin;
   const times = useTimes(data.plan);
   const index = data.answers.findIndex(({ id }) => id === mine);
   const answer = data.answers[index];
@@ -282,7 +297,7 @@ export function SentView({ data, mine, show }: EventProps) {
   return (
     <Column>
       <PageTitle event={data.plan.title} title={m.sent.title}>
-        {m.sent.lead}
+        {secret ? m.sent.secretLead : m.sent.lead}
       </PageTitle>
       {answer && (
         <Panel>
@@ -321,29 +336,34 @@ export function SentView({ data, mine, show }: EventProps) {
         <Button variant="paper" onClick={() => show('answer')}>
           {m.sent.edit}
         </Button>
-        <Button onClick={() => show('result')}>
-          {m.sent.view}
-          <ArrowRight className="size-[1.125rem]" aria-hidden="true" />
-        </Button>
+        {!secret && (
+          <Button onClick={() => show('result')}>
+            {m.sent.view}
+            <ArrowRight className="size-[1.125rem]" aria-hidden="true" />
+          </Button>
+        )}
       </Actions>
       <p className="text-end text-note text-muted">{m.sent.note}</p>
       <Invite />
     </Column>
   );
 }
-export function ClosedView({ data, show }: EventProps) {
+export function ClosedView({ data, mine, show }: EventProps) {
   const { messages: m, t, fullDay } = useI18n();
+  const answered = data.answers.some(({ id }) => id === mine);
   return (
     <Column>
       <PageTitle title={m.closed.title}>
         {data.plan.deadline && t(m.closed.lead, { day: fullDay(data.plan.deadline) })}
       </PageTitle>
       <EventPanel data={data} note={m.closed.pending} />
-      <Panel className="flex flex-col gap-g2">
-        <h2 className="text-head font-extrabold">{m.closed.late}</h2>
-        <p className="text-note">{m.closed.lateText}</p>
-      </Panel>
-      {data.answers.length > 0 && (
+      {!answered && (
+        <Panel className="flex flex-col gap-g2">
+          <h2 className="text-head font-extrabold">{m.closed.late}</h2>
+          <p className="text-note">{m.closed.lateText}</p>
+        </Panel>
+      )}
+      {data.answers.length > 0 && !data.hidden && (
         <Actions>
           <Button onClick={() => show('result')}>
             {m.sent.view}

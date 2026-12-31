@@ -1,6 +1,13 @@
 import type { Plan, Slot } from './types';
 
 const pad = (value: number) => String(value).padStart(2, '0');
+/** 「19:00」か「19:00-21:00」。日を押したときに付ける時刻を、この形で持つ */
+export const joinTime = ({ time, end }: Pick<Slot, 'time' | 'end'>): string =>
+  time && end ? `${time}-${end}` : time;
+export function splitTime(value: string): { time: string; end: string } {
+  const [time = '', end = ''] = value.split('-');
+  return { time, end };
+}
 export const deviceZone = () => new Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /** 時計の表示（zone の時間）を、世界で1つの時点に直す。夏時間の切り替わりも zone に従う */
@@ -89,6 +96,16 @@ export function endTime(time: string, minutes: number): string {
   return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
 }
 
+/** 候補の長さ（分）。終わりが始まりより前なら、次の日まで続くとみなす */
+function lengthOf(plan: Pick<Plan, 'minutes'>, { time, end }: Slot): number {
+  if (!end) return plan.minutes;
+  const [from, to] = [time, end].map((value) => {
+    const [hour, minute] = value.split(':').map(Number);
+    return hour * 60 + minute;
+  });
+  return (to - from + 1440) % 1440;
+}
+
 /** その月の日付。先頭に、週の始まりに合わせた空きの数を付ける */
 export function monthDays(month: string, weekStart: number): { blanks: number; days: string[] } {
   const [year, index] = month.split('-').map(Number);
@@ -120,7 +137,7 @@ function range(plan: Plan, slot: Slot): { allDay: boolean; start: string; end: s
     return { allDay: true, start: compact(slot.date), end: compact(addDays(slot.date, 1)) };
   }
   const start = instant(slot.date, slot.time, plan.zone);
-  return { allDay: false, start: stamp(start), end: stamp(start + plan.minutes * 60_000) };
+  return { allDay: false, start: stamp(start), end: stamp(start + lengthOf(plan, slot) * 60_000) };
 }
 export function googleCalendarUrl(plan: Plan, slot: Slot): string {
   const { start, end } = range(plan, slot);
@@ -143,7 +160,7 @@ export function calendarEvent(plan: Plan, slot: Slot): CalendarEvent {
   const event = { title: plan.title, notes: plan.memo, date: slot.date };
   if (!slot.time) return event;
   const start = instant(slot.date, slot.time, plan.zone);
-  return { ...event, start, end: start + plan.minutes * 60_000 };
+  return { ...event, start, end: start + lengthOf(plan, slot) * 60_000 };
 }
 /** iPhone や Outlook が開ける予定のファイル */
 export function calendarFile(plan: Plan, slot: Slot, id: string): string {

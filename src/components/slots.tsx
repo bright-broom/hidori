@@ -1,6 +1,6 @@
 'use client';
 import { useI18n } from '@/i18n/context';
-import { deviceZone, instant } from '@/lib/domain/time';
+import { deviceZone, instant, joinTime } from '@/lib/domain/time';
 import type { Plan, Slot } from '@/lib/domain/types';
 import { cn } from '@/lib/utils';
 
@@ -73,10 +73,11 @@ export function BigDate({ slot, size }: { slot: Slot; size: 'hero' | 'mega' }) {
     </p>
   );
 }
-/** どの候補も同じ時刻なら、その時刻。見出しに1度だけ出すために使う */
+/** どの候補も同じ時刻なら、その時刻（joinTime の形）。見出しに1度だけ出すために使う */
 export function commonTime(slots: readonly Slot[]): string | null {
   const [first] = slots;
-  return first && slots.every(({ date, time }) => date && time === first.time) ? first.time : null;
+  const time = first && joinTime(first);
+  return first && slots.every((slot) => slot.date && joinTime(slot) === time) ? time : null;
 }
 export function useTimes(plan: Plan) {
   const i18n = useI18n();
@@ -91,9 +92,9 @@ export function useTimes(plan: Plan) {
     /** 「すべて19:00から」。時刻がばらばらなら空 */
     heading: shared === null ? '' : t(m.common.every, { time: from(shared) }),
     /** 候補ごとに出す時刻。見出しで済むときは空 */
-    of: (slot: Slot) => (shared === null && slot.date ? from(slot.time) : ''),
+    of: (slot: Slot) => (shared === null && slot.date ? from(joinTime(slot)) : ''),
     /** 1つの候補だけを見せるときの時刻 */
-    single: (slot: Slot) => from(slot.time),
+    single: (slot: Slot) => from(joinTime(slot)),
     zoneNote: elsewhere ? t(m.common.zoneNote, { zone: plan.zone.replaceAll('_', ' ') }) : '',
     /** 見ている人の時間帯での日時 */
     local: (slot: Slot) =>

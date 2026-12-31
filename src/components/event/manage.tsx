@@ -10,7 +10,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { DatePicker } from '@/components/date-picker';
-import { AddField, OptionFields } from '@/components/options';
+import { AddField, AddTime, OptionFields } from '@/components/options';
 import { useCopy } from '@/components/shell';
 import {
   Actions,
@@ -26,6 +26,7 @@ import {
 import { useConfirm } from '@/components/ui/confirm';
 import { useI18n } from '@/i18n/context';
 import { newId } from '@/lib/crypto';
+import { compareSlots } from '@/lib/domain/plan';
 import { firstDate } from '@/lib/domain/time';
 import { LIMITS, type Slot } from '@/lib/domain/types';
 import { commonTime } from '@/components/slots';
@@ -71,7 +72,7 @@ export function SettingsView({
           icon={CalendarPlus}
           title={m.repeat.title}
           note={m.repeat.note}
-          onClick={() => void repeat(plan)}
+          onClick={() => void repeat(plan, data.hidden)}
         />
       </Panel>
       <Panel className="flex flex-col gap-g3">
@@ -134,7 +135,7 @@ function SaveRow({
 
 /** 候補を直す。回答が集まったあとは、何が起きるかを保存の前に知らせる */
 export function EditSlots({ data, show, change }: EventProps) {
-  const { messages: m, t, day } = useI18n();
+  const { messages: m, t, slot: slotName } = useI18n();
   const { plan, answers } = data;
   // 開いている間に回答が届いても、直している途中の内容は変えない
   const [original] = useState(plan.slots);
@@ -143,7 +144,11 @@ export function EditSlots({ data, show, change }: EventProps) {
   const [saving, setSaving] = useState(false);
   const removed = original.filter(({ id }) => !slots.some((slot) => slot.id === id));
   const added = slots.filter(({ id }) => !original.some((slot) => slot.id === id));
-  const name = (slot: Slot) => (slot.date ? day(slot.date) : slot.text);
+  /** 番号が同じまま、日時を変えた候補。回答は引き継ぐ */
+  const moved = slots.flatMap((slot) => {
+    const before = original.find(({ id }) => id === slot.id);
+    return before && compareSlots(before, slot) ? [{ before, slot }] : [];
+  });
   const unchanged = JSON.stringify(slots) === JSON.stringify(original);
   return (
     <>
@@ -160,12 +165,7 @@ export function EditSlots({ data, show, change }: EventProps) {
         />
       </Panel>
       <Panel className="flex flex-col gap-g4">
-        <AddField
-          id="edit-time"
-          type="time"
-          label={m.options.time}
-          onAdd={(time) => setTimes([...new Set([...times, time])])}
-        />
+        <AddTime id="edit-time" onAdd={(time) => setTimes([...new Set([...times, time])])} />
         <AddField
           id="edit-text"
           label={m.options.text}
@@ -176,16 +176,20 @@ export function EditSlots({ data, show, change }: EventProps) {
           }}
         />
       </Panel>
-      {answers.length > 0 && (removed.length > 0 || added.length > 0) && (
+      {answers.length > 0 && removed.length + added.length + moved.length > 0 && (
         <Warning title={t(m.edit.warning, { count: answers.length })}>
           {[
-            { items: removed, text: m.edit.removed },
-            { items: added, text: m.edit.added },
+            {
+              items: moved.map(({ before, slot }) => `${slotName(before)} → ${slotName(slot)}`),
+              text: m.edit.moved,
+            },
+            { items: removed.map(slotName), text: m.edit.removed },
+            { items: added.map(slotName), text: m.edit.added },
           ].map(
             ({ items, text }) =>
               items.length > 0 && (
                 <p key={text} className="text-note">
-                  <strong className="me-g2">{items.map(name).join(m.common.separator)}</strong>
+                  <strong className="me-g2">{items.join(m.common.separator)}</strong>
                   {text}
                 </p>
               ),
@@ -213,6 +217,7 @@ export function EditDetails({ data, show, change }: EventProps) {
     minutes: plan.minutes,
     expected: plan.expected,
     memo: plan.memo,
+    hidden: data.hidden,
   });
   const [saving, setSaving] = useState(false);
   return (
@@ -234,6 +239,7 @@ export function EditDetails({ data, show, change }: EventProps) {
       <OptionFields
         value={value}
         first={firstDate(plan.slots)}
+        locked={data.hidden && data.answers.length > 0}
         onChange={(patch) => setValue({ ...value, ...patch })}
       />
       <SaveRow
@@ -241,8 +247,9 @@ export function EditDetails({ data, show, change }: EventProps) {
         onCancel={() => show('settings')}
         onSave={async () => {
           setSaving(true);
-          const next = { ...value, title: value.title.trim(), memo: value.memo.trim() };
-          if (await change({ ...plan, ...next })) show('settings');
+          const { hidden, ...rest } = value;
+          const next = { ...rest, title: rest.title.trim(), memo: rest.memo.trim() };
+          if (await change({ ...plan, ...next }, hidden)) show('settings');
           else setSaving(false);
         }}
       />

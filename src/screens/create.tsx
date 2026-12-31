@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Briefcase, Plane, Utensils } from 'lucide-react';
 import { DatePicker } from '@/components/date-picker';
 import { invitationText } from '@/components/event/invitation';
-import { AddField, OptionFields } from '@/components/options';
+import { AddField, AddTime, OptionFields } from '@/components/options';
 import { Footer, Loading, Shell, Split, Steps } from '@/components/shell';
 import { commonTime } from '@/components/slots';
 import {
@@ -78,19 +78,11 @@ export function CreateScreen() {
     const title = draft!.title.trim();
     access.current ??= { id: newId(), key: newSecret(), admin: newSecret() };
     const { id, key, admin } = access.current;
-    const { memo, deadline, minutes, expected, slots } = draft!;
+    const { memo, deadline, minutes, expected, slots, hidden = false } = draft!;
     setState('sending');
     try {
-      await createSchedule(access.current, {
-        title,
-        memo: memo.trim(),
-        deadline,
-        minutes,
-        expected,
-        slots,
-        zone: deviceZone(),
-        decided: '',
-      });
+      const plan = { title, memo: memo.trim(), deadline, minutes, expected, slots };
+      await createSchedule(access.current, { ...plan, zone: deviceZone(), decided: '' }, hidden);
     } catch (error) {
       setState(errorCode(error));
       return;
@@ -138,10 +130,8 @@ export function CreateScreen() {
               }
             />
             <Panel className="flex flex-col gap-g4">
-              <AddField
+              <AddTime
                 id="other-time"
-                type="time"
-                label={m.options.time}
                 onAdd={(time) => {
                   update({ times: [...new Set([...draft.times, time])] });
                   show(false);

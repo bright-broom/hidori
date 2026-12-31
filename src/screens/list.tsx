@@ -11,7 +11,8 @@ import { Actions, Button, PageTitle, Panel, RowButton, SectionTitle } from '@/co
 import { useConfirm } from '@/components/ui/confirm';
 import { useI18n } from '@/i18n/context';
 import { deleteSchedule, errorCode, loadSchedule } from '@/lib/api';
-import { lastDate, today } from '@/lib/domain/time';
+import { nextDecided } from '@/lib/domain/plan';
+import { joinTime, lastDate, today } from '@/lib/domain/time';
 import { isApp } from '@/lib/platform';
 import {
   clearDevice,
@@ -45,7 +46,7 @@ export function ListScreen() {
       saved.slice(0, 20).map(async (event) => {
         try {
           const { plan, answers } = await loadSchedule(event);
-          const decided = plan.slots.find(({ id }) => id === plan.decided);
+          const decided = nextDecided(plan, today());
           const { title, deadline, expected } = plan;
           const until = lastDate(plan.slots);
           const next = {
@@ -125,7 +126,8 @@ export function ListScreen() {
     .toSorted((a, b) => lastDay(b).localeCompare(lastDay(a)));
   async function again(event: SavedEvent) {
     try {
-      await repeat((await loadSchedule(event)).plan);
+      const { plan, hidden } = await loadSchedule(event);
+      await repeat(plan, hidden);
     } catch (error) {
       toast.error(m.errors[errorCode(error)]);
     }
@@ -209,7 +211,7 @@ export function ListScreen() {
                 >
                   {next.title}
                 </Button>
-                <span className="shrink-0 text-note">{from(next.decided.time)}</span>
+                <span className="shrink-0 text-note">{from(joinTime(next.decided))}</span>
               </div>
             }
           >

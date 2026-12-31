@@ -1,4 +1,4 @@
-import { usualDeadline } from './domain/time';
+import { joinTime, usualDeadline } from './domain/time';
 import type { AnswerInput, Plan, Slot } from './domain/types';
 import { mirror, setNotice } from './platform';
 
@@ -28,6 +28,7 @@ export type Draft = {
   readonly ownDeadline?: boolean;
   readonly minutes: number;
   readonly expected?: number;
+  readonly hidden?: boolean;
   readonly slots: readonly Slot[];
   readonly times: readonly string[];
 };
@@ -133,14 +134,15 @@ export function isOver({ decided, until }: SavedEvent, now: string): boolean {
   return !!last && last < now;
 }
 /** 前の日程の名前・時刻・長さ・人数・メモを引き継いだ下書き。日にちと、人の回答は引き継がない */
-export function repeatDraft(plan: Plan, now: string): Draft {
+export function repeatDraft(plan: Plan, now: string, hidden = false): Draft {
   const { title, memo, minutes, expected, slots, deadline } = plan;
-  const times = [...new Set(slots.filter(({ date }) => date).map(({ time }) => time))].toSorted();
+  const times = [...new Set(slots.filter(({ date }) => date).map(joinTime))].toSorted();
   return {
     title,
     memo,
     minutes,
     expected,
+    hidden,
     slots: [],
     times: times.length ? times : ['19:00'],
     // 「期限なし」にしていたら、次も付けない

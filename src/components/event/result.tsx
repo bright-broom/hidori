@@ -18,7 +18,8 @@ import {
 } from '@/components/ui';
 import { useConfirm } from '@/components/ui/confirm';
 import { useI18n } from '@/i18n/context';
-import { tally, ties, type Tally } from '@/lib/domain/plan';
+import { decidedSlots, nextDecided, tally, ties, withDecided, type Tally } from '@/lib/domain/plan';
+import { today } from '@/lib/domain/time';
 import type { Answer, Mark, Slot } from '@/lib/domain/types';
 import { publicOrigin, tick } from '@/lib/platform';
 import { cn } from '@/lib/utils';
@@ -57,17 +58,20 @@ function ShareButtons(props: Pick<EventProps, 'id' | 'data'>) {
 
 function Row({
   row,
-  best,
+  picked,
+  action,
   total,
   open,
   showMust,
   data,
   time,
   onToggle,
-  onChoose,
 }: {
   row: Tally;
-  best: boolean;
+  /** いちばん集まれる日か、決めた日 */
+  picked: boolean;
+  /** 幹事が、この候補にできること */
+  action?: { text: string; label: string; run: () => void };
   total: number;
   open: boolean;
   /** 「外せない人」は幹事だけに見せる。名指しされた人が気まずくならないように */
@@ -75,9 +79,8 @@ function Row({
   data: EventProps['data'];
   time: string;
   onToggle: () => void;
-  onChoose?: (slot: Slot) => void;
 }) {
-  const { messages: m, t, slot: slotName, names } = useI18n();
+  const { messages: m, t, names } = useI18n();
   const labels: Record<Mark, string> = { 2: m.answer.yes, 1: m.answer.maybe, 0: m.answer.no };
   const group = (mark: Mark, people: readonly Answer[]) =>
     people.length > 0 && (
@@ -118,7 +121,7 @@ function Row({
   return (
     <li className="py-g2">
       <Disclosure open={open} onToggle={onToggle}>
-        <DateTile slot={row.slot} tone={best ? 'accent' : 'plain'} />
+        <DateTile slot={row.slot} tone={picked ? 'accent' : 'plain'} />
         <span className="flex min-w-0 flex-1 flex-col gap-g2">
           <span className="flex min-h-6 flex-wrap items-center justify-between gap-x-g2">
             <span className="flex items-baseline gap-g2">
@@ -152,15 +155,10 @@ function Row({
             {detail(0, labels[0], row.no)}
             {detail(null, m.answer.pending, row.pending)}
           </dl>
-          {onChoose && !best && (
+          {action && (
             <Actions>
-              <Button
-                variant="outline"
-                size="sm"
-                aria-label={t(m.result.chooseLabel, { slot: slotName(row.slot) })}
-                onClick={() => onChoose(row.slot)}
-              >
-                {m.result.decide}
+              <Button variant="outline" size="sm" aria-label={action.label} onClick={action.run}>
+                {action.text}
               </Button>
             </Actions>
           )}
@@ -185,17 +183,20 @@ export function ResultView(
   const { link } = useInvitation({ id, data });
   const times = useTimes(plan);
   const rows = tally(plan, answers, must);
-  const decided = rows.find(({ slot }) => slot.id === plan.decided);
+  const chosen = decidedSlots(plan);
+  const next = nextDecided(plan, today());
+  const decided = rows.find(({ slot }) => slot === next);
   // 決まったあとは、いちばん集まれる日ではなく決まった日を目立たせる
   const best = decided ?? rows[0];
   const tied = decided ? 0 : ties(rows) - 1;
   const person = (answer: Answer) => ({ name: answer.name, index: answers.indexOf(answer) });
   const canAnswer = !closed || admin;
+  /** すでに決めた日があれば、この日も加える */
   async function decide(slot: Slot) {
     const row = rows.find((item) => item.slot === slot)!;
     const accepted = await confirm({
-      title: m.result.confirmTitle,
-      text: m.result.confirmText,
+      title: decided ? m.result.addTitle : m.result.confirmTitle,
+      text: decided ? t(m.result.addText, { count: chosen.length + 1 }) : m.result.confirmText,
       action: m.result.confirm,
       children: (
         <div className="mt-g1 flex flex-col gap-g2 rounded-control bg-canvas p-g3 text-note">
@@ -214,10 +215,51 @@ export function ResultView(
         </div>
       ),
     });
-    if (accepted && (await change({ ...plan, decided: slot.id }))) {
+    if (accepted && (await change(withDecided(plan, [...chosen, slot])))) {
       void tick();
       show('decided');
     }
+  }
+  async function drop(slot: Slot) {
+    const accepted = await confirm({
+      title: t(m.result.dropTitle, { slot: slotName(slot) }),
+      text: m.result.dropText,
+      action: m.result.drop,
+    });
+    if (accepted)
+      await change(
+        withDecided(
+          plan,
+          chosen.filter((item) => item !== slot),
+        ),
+      );
+  }
+  function actionFor(row: Tally) {
+    const { slot } = row;
+    const label = slotName(slot);
+    if (!admin) return undefined;
+    if (!decided)
+      return row === best
+        ? undefined
+        : {
+            text: m.result.decide,
+            label: t(m.result.chooseLabel, { slot: label }),
+            run: () => void decide(slot),
+          };
+    if (!chosen.includes(slot))
+      return {
+        text: m.result.add,
+        label: t(m.result.addLabel, { slot: label }),
+        run: () => void decide(slot),
+      };
+    // 1日だけのときは、決定の画面から取り消す
+    return chosen.length > 1
+      ? {
+          text: m.result.drop,
+          label: t(m.result.dropLabel, { slot: label }),
+          run: () => void drop(slot),
+        }
+      : undefined;
   }
   const hero = (
     <DateCard
@@ -231,6 +273,9 @@ export function ResultView(
             <span className="block">
               {t(m.result.ratio, { total: answers.length, count: best.yes.length })}
             </span>
+            {chosen.length > 1 && (
+              <span className="block">{t(m.result.also, { count: chosen.length - 1 })}</span>
+            )}
           </p>
           {decided && (
             <Button size="lg" className="shrink-0" onClick={() => show('decided')}>
@@ -265,14 +310,14 @@ export function ResultView(
           <Row
             key={row.slot.id}
             row={row}
-            best={row === best}
+            picked={decided ? chosen.includes(row.slot) : row === best}
+            action={actionFor(row)}
             total={answers.length}
             open={open === row.slot.id}
             showMust={admin}
             data={data}
             time={times.of(row.slot)}
             onToggle={() => setOpen(open === row.slot.id ? '' : row.slot.id)}
-            onChoose={admin && !decided ? (slot) => void decide(slot) : undefined}
           />
         ))}
       </ul>
@@ -302,7 +347,7 @@ export function ResultView(
   return (
     <>
       <PageTitle event={plan.title} title={m.result.title}>
-        {decided ? m.result.decidedLead : m.result.lead}
+        {decided ? m.result.decidedAdminLead : m.result.lead}
       </PageTitle>
       {hero}
       <Split

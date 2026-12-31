@@ -3,6 +3,8 @@ export type Slot = {
   readonly id: string;
   readonly date: string;
   readonly time: string;
+  /** 終わりの時刻。なければ、日程の所要時間を使う */
+  readonly end?: string;
   readonly text: string;
 };
 /** 2: 行ける / 1: たぶん / 0: 行けない */
@@ -18,6 +20,8 @@ export type Plan = {
   readonly zone: string;
   readonly slots: readonly Slot[];
   readonly decided: string;
+  /** decided のほかに決めた候補。前の版のアプリは読まずに、decided だけを見せる */
+  readonly also?: readonly string[];
   /** 答えてもらう予定の人数。0か、なければ決めていない */
   readonly expected?: number;
 };
