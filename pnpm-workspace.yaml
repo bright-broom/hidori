@@ -6,6 +6,8 @@ overrides:
   postcss: 8.5.28
   # Capacitor CLI 7 pins a vulnerable tar. It only unpacks the bundled templates.
   tar: 8.2.3
+  # Miniflare (local Worker preview) pins a vulnerable ws.
+  ws: 8.23.4
 
 onlyBuiltDependencies:
   - '@tailwindcss/oxide'

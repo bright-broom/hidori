@@ -111,7 +111,8 @@ export function DecidedView({ id, data, show, change }: EventProps) {
       { mark: 2, people: having(2) },
       { mark: 1, people: having(1) },
     ] as const;
-    return { slot, groups, count: groups[0].people.length + groups[1].people.length };
+    // 「たぶん」は数えない。みんなの回答の「行ける人の数」と同じにする
+    return { slot, groups, count: groups[0].people.length };
   });
   const several = days.length > 1;
   // 参加者には、自分のほかに答えた人がいることを出さない
