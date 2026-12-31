@@ -139,7 +139,7 @@ export function Screen({
   return (
     <div className="flex flex-1 flex-col lg:ps-stage">
       <div className="bg-accent lg:fixed lg:inset-y-0 lg:left-0 lg:z-10 lg:flex lg:w-stage lg:flex-col lg:overflow-y-auto lg:pt-20 lg:pb-36">
-        <div className="px-[max(1rem,env(safe-area-inset-left))] pt-g1 pb-g1 lg:px-g5 lg:pt-g5">
+        <div className="mx-auto w-full max-w-[42rem] px-[max(1rem,env(safe-area-inset-left))] pt-g1 pb-g1 lg:px-g5 lg:pt-g5">
           {stage}
         </div>
         <div className="mt-auto lg:px-12 lg:pt-g4">
