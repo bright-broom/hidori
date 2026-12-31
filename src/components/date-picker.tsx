@@ -102,6 +102,8 @@ export function DatePicker({
     from: string;
     x: number;
     y: number;
+    /** 横に動き始めたか。縦なら画面を送っているので、日は選ばない */
+    sliding: boolean;
     add: boolean;
     base: readonly Slot[];
     dates: Set<string>;
@@ -110,16 +112,33 @@ export function DatePicker({
   const dateAt = (x: number, y: number) =>
     document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-date]:not(:disabled)')?.dataset
       .date;
-  function startDrag({ clientX: x, clientY: y, button }: PointerEvent) {
+  function startDrag({ clientX: x, clientY: y, button, pointerType }: PointerEvent) {
     dragged.current = false;
     const from = button ? undefined : dateAt(x, y);
     drag.current = from
-      ? { from, x, y, add: !picked.has(from), base: slots, dates: new Set([from]) }
+      ? {
+          from,
+          x,
+          y,
+          sliding: pointerType === 'mouse',
+          add: !picked.has(from),
+          base: slots,
+          dates: new Set([from]),
+        }
       : null;
   }
   function moveDrag({ clientX, clientY }: PointerEvent) {
     const now = drag.current;
     if (!now) return;
+    if (!now.sliding) {
+      const [across, down] = [Math.abs(clientX - now.x), Math.abs(clientY - now.y)];
+      if (Math.max(across, down) < 6) return;
+      if (down >= across) {
+        drag.current = null;
+        return;
+      }
+      now.sliding = true;
+    }
     const { size } = now.dates;
     // 速く動かしても、間の日を飛ばさない
     const steps = Math.ceil(Math.hypot(clientX - now.x, clientY - now.y) / 12);

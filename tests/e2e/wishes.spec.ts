@@ -168,3 +168,35 @@ test('choosing only the good days is enough to answer', async ({ page, browser }
   await expect(guest.getByRole('heading', { name: '送りました' })).toBeVisible();
   await expect(guest.locator('main li').filter({ hasText: '行けない' })).toHaveCount(2);
 });
+
+test('scrolling with a finger on the calendar picks nothing', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '次の月' }).click();
+  // 画面を送ると決まる前に、指が隣の週へ届いてしまう場合
+  const picked = await page.evaluate(async () => {
+    const day = (date: number) => document.querySelector<HTMLElement>(`[data-date$="-${date}"]`)!;
+    const point = (item: HTMLElement) => {
+      const box = item.getBoundingClientRect();
+      return { clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 };
+    };
+    day(20).scrollIntoView({ block: 'center' });
+    const send = (type: string, at: { clientX: number; clientY: number }) =>
+      day(20).dispatchEvent(
+        new PointerEvent(type, { ...at, bubbles: true, pointerType: 'touch', button: 0 }),
+      );
+    const count = () => document.querySelectorAll('[data-date][aria-pressed="true"]').length;
+    const rest = () => new Promise((done) => setTimeout(done, 100));
+    send('pointerdown', point(day(20)));
+    send('pointermove', point(day(13)));
+    send('pointercancel', point(day(13)));
+    await rest();
+    const down = count();
+    const next = [19, 21].map(day).find((item) => point(item).clientY === point(day(20)).clientY)!;
+    send('pointerdown', point(day(20)));
+    send('pointermove', point(next));
+    send('pointerup', point(next));
+    await rest();
+    return { down, across: count() };
+  });
+  expect(picked).toEqual({ down: 0, across: 2 });
+});
