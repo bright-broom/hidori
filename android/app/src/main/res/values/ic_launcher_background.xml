@@ -3,5 +3,5 @@
     <!-- src/design/theme.ts と同じ色 -->
     <color name="ic_launcher_background">#FFCE2E</color>
     <color name="main">#2C2410</color>
-    <color name="canvas">#FFF7DE</color>
+    <color name="canvas">#FFCE2E</color>
 </resources>

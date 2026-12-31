@@ -197,7 +197,7 @@ for (const { code: locale } of locales) {
         `<div style="width:${w}px;height:${h}px;background:${index % 2 ? palette.canvas : palette.accent};text-align:center;padding-top:${pad ? 90 : h * 0.06}px">
           <h1 style="font-size:${type}px;height:${type * 2.8}px;padding:0 7%;display:grid;align-content:center"><span>${phrases(captions[index])}</span></h1>
           <div style="width:${inner + 16}px;margin:${pad ? 50 : h * 0.032}px auto 0;padding:8px 8px 0;background:${palette.main};border-radius:${pad ? '36px 36px' : '48px 48px'} 0 0">
-            <div style="background:${palette.canvas};border-radius:${pad ? '28px 28px' : '40px 40px'} 0 0;overflow:hidden">
+            <div style="background:${palette.accent};border-radius:${pad ? '28px 28px' : '40px 40px'} 0 0;overflow:hidden">
               ${pad ? '' : `<div style="height:32px;padding-top:9px"><div style="width:80px;height:21px;margin:auto;border-radius:12px;background:${palette.main}"></div></div>`}
               <img src="${image}" style="display:block;width:100%">
             </div>
